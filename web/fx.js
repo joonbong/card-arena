@@ -94,6 +94,7 @@ function depth(img) {
   const lo = Math.min(...v), hi = Math.max(...v); for (let i = 0; i < N * N; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255 * (v[i] - lo) / (hi - lo || 1); d[i * 4 + 3] = 255; }
   g.putImageData(im, 0, 0); return c;
 }
+import { lift } from './art.js';
 const pics = new Map();
 // [그림, 거리 그림]. 그림이 없는 카드는 속성 문양을 그려서 씀
 export function picture(c, url) {
@@ -101,7 +102,7 @@ export function picture(c, url) {
     if (pics.size > 40) pics.delete(pics.keys().next().value);
     pics.set(c.id, (async () => {
       const a = document.createElement('canvas'); a.width = a.height = 512; const g = a.getContext('2d');
-      const img = url && await new Promise(r => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => r(i); i.onerror = () => r(null); i.src = url; setTimeout(() => r(null), 1200); });
+      const img = null;   // 그림 사이트가 가공을 막으므로 배경 문양만 그리고, 그림은 그 위에 얹음
       if (img) { g.drawImage(img, 0, 0, 512, 512); return [a, depth(a), img.width / img.height]; }
       pics.delete(c.id);
       const tone = TONE[element(c)], bg = g.createLinearGradient(0, 0, 512, 512); bg.addColorStop(0, tone[0]); bg.addColorStop(1, tone[1]); g.fillStyle = bg; g.fillRect(0, 0, 512, 512);
@@ -124,8 +125,10 @@ export async function show(c, url, { label = '', text: words = '', foe = false, 
   if (broken || still.matches || document.hidden || ms < 80) return false;
   try {
     if (!stage) { stage = document.createElement('div'); stage.id = 'fx'; stage.append(document.createElement('canvas'), document.createElement('p')); document.body.append(stage); kit = start(stage.firstChild); if (!kit) { broken = true; stage.remove(); return false; } stage.firstChild.addEventListener('webglcontextlost', () => { stage.remove(); stage = kit = null; }); }
-    const [canvas, text] = stage.children, pic = await picture(c, url), fit = () => { const k = Math.min(devicePixelRatio || 1, quality / innerWidth); canvas.width = innerWidth * k; canvas.height = innerHeight * k; }; if (!kit) return false;
-    fit(); kit.load(c, pic);
+    const canvas = stage.firstChild, text = stage.lastChild, [pic, real] = await Promise.all([picture(c, url), lift(url)]), fit = () => { const k = Math.min(devicePixelRatio || 1, quality / innerWidth); canvas.width = innerWidth * k; canvas.height = innerHeight * k; }; if (!kit) return false;
+    fit(); kit.load(c, pic); if (real) { real.className = 'real'; canvas.after(real); }
+    // 그림을 입체 판과 같은 자리, 같은 기울기로
+    const paint = v => { kit.draw(v); if (!real) return; const H = innerHeight, S = v.size * H; Object.assign(real.style, { width: S * .955 + 'px', height: S * .955 + 'px', left: innerWidth / 2 + v.at[0] * H / 2 + 'px', top: H / 2 - v.at[1] * H / 2 + 'px', opacity: v.fade, filter: `brightness(${1 + 1.6 * Math.max(0, 1 - v.burst * 2) * (v.burst > 0)})`, transform: `translate(-50%,-50%) perspective(${H * 1.3}px) rotateY(${v.yaw}rad) rotateX(${-v.look[1]}rad) skewX(-6.84deg)` }); };
     text.replaceChildren(...[c.name, label].filter(Boolean).map((s, i) => { const e = document.createElement(i ? 'small' : 'b'); e.textContent = s; return e; })); if (words) { const e = document.createElement('q'); e.textContent = words; text.append(e); }
     text.style.setProperty('--fx', TONE[element(c)][0]); stage.className = foe ? 'on foe' : 'on'; stage.style.setProperty('--ms', ms + 'ms');
     const W = innerWidth / innerHeight, a = from ? [(from.x / innerWidth * 2 - 1) * W, 1 - from.y / innerHeight * 2] : [0, foe ? 1 : -1], tall = W < .85 ? Math.min(1, W * 1.2) : 1, rest = tall < 1 ? [0, .36] : [foe ? W * .2 : -W * .2, .06], dir = foe ? -1 : 1; let cut = false;
@@ -136,12 +139,12 @@ export async function show(c, url, { label = '', text: words = '', foe = false, 
         if (slow >= 5 && quality > 520) { slow = 0; quality = Math.round(quality * .72); fit(); try { localStorage.setItem('fxq', quality); } catch {} }
         if (!kit) return done(); const x = (now - t0) / ms; if (x >= 1 || cut) return done();
         if (x >= hit * .8 && !struck) { struck = true; onHit?.(); } const i = ease(clamp(x / hit)), o = clamp((x - .86) / .14), h = clamp((x - hit) / (.86 - hit));
-        kit.draw({ asp: cover(1, pic[2]), t: (now - t0) / 1000 + 1, yaw: dir * ((1 - i) * 5.2 + .42 - h * .62), look: [dir * (.42 - h * .9), .13 * Math.sin(h * 3.1) - .05], at: [a[0] + (rest[0] - a[0]) * i, a[1] + (rest[1] - a[1]) * i], size: (.08 + .54 * i + .05 * h + .5 * o * o) * tall, fade: clamp(x / .05) * (1 - o), burst: clamp((x - hit * .8) / .34) });
+        paint({ asp: cover(1, pic[2]), t: (now - t0) / 1000 + 1, yaw: dir * ((1 - i) * 5.2 + .42 - h * .62), look: [dir * (.42 - h * .9), .13 * Math.sin(h * 3.1) - .05], at: [a[0] + (rest[0] - a[0]) * i, a[1] + (rest[1] - a[1]) * i], size: (.08 + .54 * i + .05 * h + .5 * o * o) * tall, fade: clamp(x / .05) * (1 - o), burst: clamp((x - hit * .8) / .34) });
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
     });
-    skip = null; if (stage) stage.className = ''; return true;
+    skip = null; real?.remove(); if (stage) stage.className = ''; return true;
   } catch (e) { console.warn('연출을 끕니다: ' + e.message); broken = true; stage?.remove(); skip = null; return false; }
 }
 // 크게 보기: 카드의 그림 칸이 마우스를 따라 입체로 움직임
@@ -149,6 +152,10 @@ let small, smallKit;
 export async function liveArt(box, c, url) {
   if (still.matches || broken || !power.level) return;
   try {
+    if (url) {   // 그림이 있으면 카드만 손가락과 기기를 따라 기울임
+      const card = box.firstElementChild, aim = [0, 0], now = [0, 0], t0 = performance.now(); box.onpointermove = e => { const r = box.getBoundingClientRect(); aim[0] = ((e.clientX - r.left) / r.width - .5) * 1.6; aim[1] = (.5 - (e.clientY - r.top) / r.height) * 1.6; }; box.onpointerleave = box.onpointerup = () => aim.fill(0);
+      const sway = t => { if (!card.isConnected) return; const s = (t - t0) / 1000; for (const i of [0, 1]) now[i] += (aim[i] - now[i]) * .1; card.style.transform = `perspective(900px) rotateY(${now[0] * 14 + 4 * Math.sin(s * .8)}deg) rotateX(${now[1] * 11 + 2.5 * Math.cos(s * .65)}deg)`; requestAnimationFrame(sway); }; return requestAnimationFrame(sway);
+    }
     const pic = await picture(c, url); if (!box.isConnected) return;
     if (!small) { small = document.createElement('canvas'); smallKit = start(small); if (!smallKit) return; }
     const art = box.querySelector('.cf-art'); if (!art) return; const k = Math.min(2, devicePixelRatio || 1); small.className = 'live'; small.width = art.clientWidth * k; small.height = art.clientHeight * k; if (!small.width) return;
@@ -163,6 +170,7 @@ export async function liveArt(box, c, url) {
 // 마지막 일격의 컷인: 가로로 긴 띠 안에서 그림이 살아 움직임. 그리기를 멈추는 함수를 돌려줌
 export async function reel(box, c, url) {
   try {
+    const real = await lift(url); if (real) { real.className = 'reel'; box.append(real); return () => {}; }
     const pic = await picture(c, url), cv = document.createElement('canvas'), k = Math.min(1, quality / 1600); cv.width = box.clientWidth * k; cv.height = box.clientHeight * k; const kit2 = start(cv); if (!kit2) return () => {};
     kit2.load(c, pic); box.append(cv); let on = true; const t0 = performance.now(), asp = cover(cv.width / cv.height, pic[2]);
     const step = t => { if (!on || !cv.isConnected) { kit2.gl.getExtension('WEBGL_lose_context')?.loseContext(); return; } const s = (t - t0) / 1000; kit2.draw({ live: 1, asp: asp.map(v => v * (.98 - s * .06)), t: s * 1.6, look: [.5 - s * .55, .1 - s * .08] }); requestAnimationFrame(step); };

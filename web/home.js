@@ -1,5 +1,6 @@
 import { el, api, cardMap, library, pickDeck, fan, fitText, match, fontDialog } from './decks.js';
 import { artOf } from './card.js';
+import { watch as follow, ready as artReady, state as artState } from './art.js';
 import { sleeves, sleeveUrl, pickSleeve, saveSleeve } from './sleeves.js';
 import { play } from './sound.js';
 import { watchLimits } from './limits.js';
@@ -24,7 +25,7 @@ function side(i) {
   dress.onclick = async () => { const got = await pickSleeve(`"${d.name}" 슬리브`, mine, d.attr); if (got !== null) await saveSleeve(d.key, got); picks = (await sleeves()).picks; draw(); };
   const edit = el('a', 'link', d.src === 'mine' ? '덱 편집' : '복사해서 편집'); edit.href = '/card-arena/edit.html?deck=' + encodeURIComponent(d.key);
   under.append(swap, dress); if (!i) under.append(edit); if (d.problems.length) under.append(el('p', 'warn', d.problems[0]));
-  title.append(h1); const url = artOf(cards.get(d.cover[0]) ?? {}), art = el('img', 'art'); art.alt = ''; art.onerror = () => art.remove(); if (url) art.src = url; h.replaceChildren(art, stand, title, under); if (!url) art.remove();
+  title.append(h1); const url = artOf(cards.get(d.cover[0]) ?? {}), art = el('img', 'art'); art.alt = ''; art.onerror = () => art.remove(); if (url) { follow(art); artReady.then(() => { art.src = url; }); } h.replaceChildren(art, stand, title, under); if (!url) art.remove();
   h1.style.height = 'calc(14*var(--vh))'; const z = +getComputedStyle(document.documentElement).zoom || 1; fitText(h1, Math.min(innerWidth * .042, innerHeight * .08) / z); h1.style.height = '';
 }
 function draw() { side(0); side(1); }

@@ -57,3 +57,15 @@ if (page === 'edit') {
   new MutationObserver(mark).observe($('main'), { childList: true }); new MutationObserver(mark).observe($('extra'), { childList: true }); if (!$('main').childElementCount) document.body.classList.add('find'); mark();
   let away; new MutationObserver(() => { clearTimeout(away); if ($('msg').textContent) away = setTimeout(() => $('msg').textContent = '', 4500); }).observe($('msg'), { childList: true, characterData: true, subtree: true });
 }
+
+// 아래쪽 알림 한 줄
+function note(text, label, act) {
+  document.querySelector('.notice.mine')?.remove(); const n = el('aside', 'notice mine'), x = el('button', 'link', '닫기'); n.setAttribute('role', 'status'); n.append(el('p', '', text)); if (label) { const b = el('button', 'btn', label); b.onclick = () => { b.disabled = true; act(); }; n.append(b); } x.onclick = () => n.remove(); n.append(x); document.body.append(n);
+}
+// 그림 사이트가 막았을 때
+addEventListener('art-rest', e => { if (page !== 'duel') note(`그림 사이트가 요청을 잠시 막았습니다. ${new Date(e.detail).toLocaleTimeString('ko', { hour: 'numeric', minute: '2-digit' })} 이후에 다시 받습니다. 듀얼은 그대로 할 수 있습니다.`); });
+// 새 판이 받아지면 바로 바꿀 수 있게 알림
+navigator.serviceWorker?.getRegistration().then(reg => {
+  if (!reg) return; const offer = w => { if (w?.state === 'installed' && navigator.serviceWorker.controller && page !== 'duel') note('새 판이 준비되었습니다.', '지금 바꾸기', () => { navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); w.postMessage('go'); }); };
+  offer(reg.waiting); reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => offer(w)); });
+}).catch(() => {});

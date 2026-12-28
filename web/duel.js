@@ -1,4 +1,5 @@
 import { own } from './backend.js';
+import { lift } from './art.js';
 import { LOC, MSG, freeZones, sumOK, down, defense, isLink } from './duel-core.js';
 import { FIELDS as FREE, EXTRA, AMBIENT, BY_ATTR, PLACE, fieldImage } from './field.js';
 import { frame, zoom, styleSelect, artOf } from './card.js';
@@ -726,6 +727,6 @@ const decks = (await library()).decks;
 [want.get('me') ?? last[0] ?? 'preset:푸른 눈', want.get('foe') ?? last[1] ?? 'preset:블랙 매지션'].forEach((k, i) => chosen[i] = decks.find(d => d.key === k) ?? null);
 hue = chosen.map(d => d?.attr || 32); const picksOf = await sleeves(); backs = chosen.map((d, i) => sleeveUrl(picksOf.picks[d?.key], hue[i], i === 1 && !picksOf.picks[d?.key] && hue[0] === hue[1]));
 document.body.dataset.attr = hue[0]; paint($('life0'), 0); paint($('life1'), 1);
-for (const [i, n] of [[0, '--log-me'], [1, '--log-foe']]) { document.body.style.setProperty(n, i && hue[0] === hue[1] ? '#e8ded0' : getComputedStyle($('life' + i)).getPropertyValue('--tint')); $('life' + i).style.setProperty('--sleeve', backs[i]); const url = artOf(card(chosen[i]?.cover?.[0])); if (url) $('life' + i).style.setProperty('--face', `url("${url}")`); }
+for (const [i, n] of [[0, '--log-me'], [1, '--log-foe']]) { document.body.style.setProperty(n, i && hue[0] === hue[1] ? '#e8ded0' : getComputedStyle($('life' + i)).getPropertyValue('--tint')); $('life' + i).style.setProperty('--sleeve', backs[i]); const url = artOf(card(chosen[i]?.cover?.[0])); lift(url).then(ok => ok && $('life' + i).style.setProperty('--face', `url("${url}")`)); }
 callMates(); await loadFields(); document.documentElement.dataset.ready = 1; vfx.prepare([...new Set([...hue.map(h => GLOW[h]), '#3fe0c0', '#ff5fb8', '#ff5a3c', '#f3e6cf', '#cbb89a', '#ffffff', '#ffd27a'].filter(Boolean))]);
 $('form').requestSubmit();
