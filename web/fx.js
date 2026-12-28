@@ -128,7 +128,7 @@ export async function show(c, url, { label = '', text: words = '', foe = false, 
     fit(); kit.load(c, pic);
     text.replaceChildren(...[c.name, label].filter(Boolean).map((s, i) => { const e = document.createElement(i ? 'small' : 'b'); e.textContent = s; return e; })); if (words) { const e = document.createElement('q'); e.textContent = words; text.append(e); }
     text.style.setProperty('--fx', TONE[element(c)][0]); stage.className = foe ? 'on foe' : 'on'; stage.style.setProperty('--ms', ms + 'ms');
-    const W = innerWidth / innerHeight, a = from ? [(from.x / innerWidth * 2 - 1) * W, 1 - from.y / innerHeight * 2] : [0, foe ? 1 : -1], rest = [foe ? W * .2 : -W * .2, .06], dir = foe ? -1 : 1; let cut = false;
+    const W = innerWidth / innerHeight, a = from ? [(from.x / innerWidth * 2 - 1) * W, 1 - from.y / innerHeight * 2] : [0, foe ? 1 : -1], tall = W < .85 ? Math.min(1, W * 1.2) : 1, rest = tall < 1 ? [0, .36] : [foe ? W * .2 : -W * .2, .06], dir = foe ? -1 : 1; let cut = false;
     await new Promise(done => {
       const t0 = performance.now(); skip = () => cut = true;
       let struck = false, last = 0, slow = 0; const step = now => {
@@ -136,7 +136,7 @@ export async function show(c, url, { label = '', text: words = '', foe = false, 
         if (slow >= 5 && quality > 520) { slow = 0; quality = Math.round(quality * .72); fit(); try { localStorage.setItem('fxq', quality); } catch {} }
         if (!kit) return done(); const x = (now - t0) / ms; if (x >= 1 || cut) return done();
         if (x >= hit * .8 && !struck) { struck = true; onHit?.(); } const i = ease(clamp(x / hit)), o = clamp((x - .86) / .14), h = clamp((x - hit) / (.86 - hit));
-        kit.draw({ asp: cover(1, pic[2]), t: (now - t0) / 1000 + 1, yaw: dir * ((1 - i) * 5.2 + .42 - h * .62), look: [dir * (.42 - h * .9), .13 * Math.sin(h * 3.1) - .05], at: [a[0] + (rest[0] - a[0]) * i, a[1] + (rest[1] - a[1]) * i], size: .08 + .54 * i + .05 * h + .5 * o * o, fade: clamp(x / .05) * (1 - o), burst: clamp((x - hit * .8) / .34) });
+        kit.draw({ asp: cover(1, pic[2]), t: (now - t0) / 1000 + 1, yaw: dir * ((1 - i) * 5.2 + .42 - h * .62), look: [dir * (.42 - h * .9), .13 * Math.sin(h * 3.1) - .05], at: [a[0] + (rest[0] - a[0]) * i, a[1] + (rest[1] - a[1]) * i], size: (.08 + .54 * i + .05 * h + .5 * o * o) * tall, fade: clamp(x / .05) * (1 - o), burst: clamp((x - hit * .8) / .34) });
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);

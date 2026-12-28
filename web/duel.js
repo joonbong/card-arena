@@ -112,7 +112,7 @@ function openMenu(anchor, list) {
   box.style.left = Math.max(4, Math.min(r.left - t.left, t.width - box.offsetWidth - 6)) + 'px';
   const above = r.top - t.top - box.offsetHeight - 6;
   box.style.top = (above > 0 ? above : Math.min(r.bottom - t.top + 6, t.height - box.offsetHeight - 6)) + 'px';
-  box.firstChild.focus();
+  box.firstChild.focus({ preventScroll: true });
 }
 document.addEventListener('click', e => {
   if (!$('menu').hidden && !e.target.closest('#menu, .can')) $('menu').hidden = true;

@@ -12,7 +12,7 @@ function draw() {
   if (text.trim() && !in_(tab).length) tab = TABS.find(([s]) => in_(s).length)?.[0] ?? tab;
   $('tabs').replaceChildren(...TABS.map(([src, name]) => { const b = el('button', '', name); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', src === tab); b.tabIndex = src === tab ? 0 : -1; b.append(el('small', '', in_(src).length)); b.onclick = () => { tab = src; draw(); }; return b; }));
   const shown = in_(tab); if (!text.trim()) shown.sort(tab === 'mine' ? (a, b) => b.time - a.time : tab === 'preset' ? SORTS.name : SORTS[ORDER[order][0]]);
-  $('sort').hidden = tab !== 'theme'; $('sort').textContent = ORDER[order][1]; $('sync').hidden = tab === 'preset';
+  $('sort').hidden = tab !== 'theme'; $('sort').textContent = ORDER[order][1]; $('sync').hidden = false;
   for (const id of ['syncmsg', 'resync']) $(id).style.display = tab === 'theme' ? '' : 'none'; if (tab !== 'theme') $('bar').hidden = true;
   fillShelf($('list'), shown, cards, show, 60);
   if (tab === 'mine' && !text.trim() && !attr) { const a = el('a', 'add', '새 덱 만들기'); a.href = '/card-arena/edit.html'; $('list').prepend(a); }

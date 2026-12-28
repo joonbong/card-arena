@@ -33,3 +33,27 @@ if (page === 'library') $('import').onclick = () => {
   put.onclick = async () => { const { d, lost } = readYdk(text.value), n = d.main.length + d.extra.length; if (!n) return msg.textContent = '카드 번호를 찾지 못했습니다.'; try { await saveDeck(name.value, d); changed = true; msg.textContent = `카드 ${n}장을 저장했습니다.${lost ? ` 모르는 카드 ${lost}장은 뺐습니다.` : ''}`; } catch (e) { msg.textContent = e.message; } };
   row.prepend(put, fileButton('파일 고르기', msg, () => changed = true)); box.addEventListener('close', () => { if (changed) location.href = location.pathname + '?tab=mine'; });
 };
+
+// 길게 누르면 크게 보기 (노트북판의 오른쪽 클릭). 빈 곳을 길게 눌러도 '아니요'로 답하지 않게 막음
+let hold = 0, from = null, held = false, ours = false;
+addEventListener('pointerdown', e => {
+  clearTimeout(hold); held = false; if (e.pointerType === 'mouse') return; const c = e.target.closest?.('.card,.pic,.pile'); if (!c) return; from = [e.clientX, e.clientY];
+  hold = setTimeout(() => { const t = c.isConnected && (c.matches('.pile') ? null : c); if (!t) return; held = true; ours = true; t.dispatchEvent(new MouseEvent('contextmenu', { bubbles: false, cancelable: true })); ours = false; navigator.vibrate?.(12); }, 430);
+}, true);
+addEventListener('pointermove', e => { if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 10) clearTimeout(hold); }, true);
+for (const n of ['pointerup', 'pointercancel', 'scroll']) addEventListener(n, () => clearTimeout(hold), true);
+addEventListener('click', e => { if (held) { held = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+if (matchMedia('(pointer:coarse)').matches) addEventListener('contextmenu', e => { if (!ours && !e.target.closest('input,textarea')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+// 덱 보관함: 덱을 누르면 그 덱의 화면이 열리고, 뒤로 가기로 닫힘
+const small = matchMedia('(max-width:800px) and (orientation:portrait),(max-height:500px) and (orientation:landscape)');
+if (page === 'library') {
+  const shut = el('button', 'btn', '목록으로'); shut.id = 'shut'; shut.onclick = () => history.state?.deck ? history.back() : document.body.classList.remove('open'); document.body.append(shut);
+  $('list').addEventListener('click', e => { if (small.matches && e.target.closest('.plate')) { $('detail').scrollTop = 0; document.body.classList.add('open'); if (!history.state?.deck) history.pushState({ deck: 1 }, ''); } });
+  addEventListener('popstate', () => document.body.classList.remove('open')); if (history.state?.deck) history.replaceState(null, '');
+}
+if (page === 'edit') {
+  const bar = el('div'), tabs = [['덱', false], ['카드 찾기', true]].map(([t, find]) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('role', 'tab'); b.onclick = () => { if (document.body.classList.contains('find') === find) return; at[+!find] = scrollY; document.body.classList.toggle('find', find); mark(); scrollTo(0, at[+find]); }; return b; }), at = [0, 0]; bar.id = 'flip'; bar.setAttribute('role', 'tablist'); bar.append(...tabs); document.body.append(bar);
+  const mark = () => { const n = $('main').childElementCount, x = $('extra').childElementCount; tabs[0].textContent = `덱 ${n}${x ? ` + ${x}` : ''}`; tabs.forEach((b, i) => b.setAttribute('aria-selected', document.body.classList.contains('find') === !!i)); };
+  new MutationObserver(mark).observe($('main'), { childList: true }); new MutationObserver(mark).observe($('extra'), { childList: true }); if (!$('main').childElementCount) document.body.classList.add('find'); mark();
+  let away; new MutationObserver(() => { clearTimeout(away); if ($('msg').textContent) away = setTimeout(() => $('msg').textContent = '', 4500); }).observe($('msg'), { childList: true, characterData: true, subtree: true });
+}
