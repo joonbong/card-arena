@@ -5,7 +5,7 @@ body{display:grid;grid-template-columns:minmax(350px,calc(31*var(--vw))) 1fr;hei
 .fan{position:absolute;inset:0;left:14%}.fan>span{position:absolute;inset:0;transform-origin:50% 130%;transform:rotate(var(--r));filter:drop-shadow(0 10px 12px #000a)}.fan>span:nth-child(1){--r:-12deg}.fan>span:nth-child(2){--r:15deg}.fan>span:nth-child(3){--r:1deg}
 #detail .acts{display:grid;gap:9px;justify-items:stretch;margin:4px auto 24px;max-width:300px}#detail .acts .btn.main{font:400 22px/1.3 var(--poster);padding:12px 28px}
 #detail .links{display:flex;gap:20px;flex-wrap:wrap;justify-content:center}.btn i.mini{display:inline-block;width:15px;height:22px;margin:-5px 9px -6px 0;padding:0;background:center/cover;border-radius:1.500px;box-shadow:0 0 0 1px #cfae7a88}
-#detail h3{margin:24px 0 10px;color:var(--mute);font-weight:500}
+#detail .part{margin:24px 0 10px;color:var(--mute);font:500 16px/1.6 var(--body)}
 div.mini{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}.mini button{position:relative;aspect-ratio:59/86;border:0;padding:0;background:none;cursor:zoom-in;transition:transform .15s}.mini button:hover{transform:translateY(-4px)}
 .mini button i{position:absolute;right:-4px;bottom:-4px;z-index:3;font:700 14px/1.3 var(--f-stat);font-variant-numeric:lining-nums;background:#140d11;color:#ffe3ad;border:1px solid var(--line);padding:0 6px}
 main{overflow:auto;padding:30px 40px 50px}

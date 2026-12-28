@@ -38,7 +38,7 @@ async function show(d) {
   for (const [part, label] of [['main', '메인 덱'], ['extra', '엑스트라 덱'], ['side', '사이드 덱']]) {
     if (!deck[part].length) continue; const grid = el('div', 'mini'), n = new Map(); for (const c of deck[part]) n.set(c.id, (n.get(c.id) ?? 0) + 1);
     for (const c of [...n.keys()].map(id => cards.get(id)).sort((a, b) => (a.t & 7) - (b.t & 7) || b.atk - a.atk)) { const b = el('button'); b.title = c.name; b.setAttribute('aria-label', `${c.name} ${n.get(c.id)}장, 크게 보기`); b.append(frame(c)); if (n.get(c.id) > 1) b.append(el('i', '', n.get(c.id))); b.onclick = () => zoom(c); grid.append(b); }
-    box.append(el('h3', '', `${label} ${deck[part].length}장`), grid);
+    box.append(el('h2', 'part', `${label} ${deck[part].length}장`), grid);
   }
   box.scrollTop = 0; h1.style.height = '150px'; fitText(h1, 60, 24); h1.style.height = 'auto';
 }

@@ -6,4 +6,4 @@ export async function keep(s = save) {
   const r = await fetch('/api/goals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s) });
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? '기록을 저장하지 못했습니다');
 }
-export const gem = (n, cls = '') => { const e = document.createElement('span'); e.className = 'gem ' + cls; e.textContent = n.toLocaleString(); e.setAttribute('aria-label', `다이아 ${n.toLocaleString()}개`); return e; };
+export const gem = (n, cls = '') => { const e = document.createElement('span'); e.className = 'gem ' + cls; e.setAttribute('role', 'img'); e.textContent = n.toLocaleString(); e.setAttribute('aria-label', `다이아 ${n.toLocaleString()}개`); return e; };

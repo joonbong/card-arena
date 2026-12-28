@@ -4,6 +4,7 @@ import { runDuel, engineCard, MSG } from './duel-core.js';
 import { createAI } from './ai.js';
 import { createThinker } from './think.js';
 import { get, cardList, Scripts } from './store.js';
+import { chainWatch } from './chain.js';
 
 let resolve = null, chainMode = 'auto', ack = null;
 let scripts;
@@ -27,14 +28,15 @@ self.onmessage = async ({ data }) => {
     // 상대 실력: 초급은 가끔 놓치고, 중급은 정해진 규칙대로, 상급부터는 여러 수를 둬 보고 고름
     const foe = 1 - me, level = data.level ?? 2;
     const ai = level >= 2 ? createThinker(cards, foe, match, level === 3 ? { time: 700, reply: 2, sims: 60 } : { time: 250, deep: false, reply: 0 }) : level === 0 ? clumsy(createAI(cards, foe, match)) : createAI(cards, foe, match);
+    const watch = chainWatch(me); let why = '';
     const human = (msg, ctx, retry) => {
       if (msg.type === MSG.CHAIN && !msg.forced && !retry) {
-        if (!msg.selects.length || chainMode === 'off' && msg.spe_count !== 0x7f || chainMode === 'auto' && !msg.spe_count) return { type: 8, index: null };
+        why = watch.why(msg, ctx, chainMode); if (!why) return { type: 8, index: null };
       }
       return new Promise(r => {
         resolve = r;
         const options = msg.type === MSG.ANNOUNCE ? list.filter(c => match(c, msg.opcodes)).map(c => c.id) : null;
-        postMessage({ kind: 'ask', msg, hint: ctx.hint, chain: ctx.chain, retry, options });
+        postMessage({ kind: 'ask', msg, hint: ctx.hint, chain: ctx.chain, retry, options, why });
       });
     };
     const players = []; players[me] = human; players[1 - me] = async (m, c, r) => {
@@ -44,7 +46,7 @@ self.onmessage = async ({ data }) => {
     const seed = [...crypto.getRandomValues(new BigUint64Array(4))].map(x => x | 1n);
     const result = await runDuel({
       createCore, cards, getScript, decks: data.decks, seed, players,
-      onFrame: f => new Promise(r => { ack = r; postMessage({ kind: 'frame', ...f }); }),
+      onFrame: f => new Promise(r => { ack = r; watch.see(f.msgs); postMessage({ kind: 'frame', ...f }); }),
       onRewind: () => postMessage({ kind: 'rewind' }),
       onError: text => postMessage({ kind: 'log', text }),
     });

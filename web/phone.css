@@ -39,7 +39,7 @@ dialog{overscroll-behavior:contain}
   #table{padding:2px 0!important;justify-content:space-between}.hand.foe{margin-top:calc(var(--w)*-1.45)}
   #stage{transform:perspective(calc(var(--w)*20)) rotateX(20deg);margin:calc(var(--w)*-.35) 0 calc(var(--w)*-.6)}
   #hand0{height:calc(var(--w)*2.26);max-width:62vw}#hand0 .card{width:calc(var(--w)*1.550);flex-basis:calc(var(--w)*1.550);align-self:flex-start}
-  .slot .zn,.pile i,#mates{display:none}.pile b,.val{font-size:12px}
+  .slot .zn,.pile i{display:none}.pile b,.val{font-size:12px}
   .life{width:min(21vw,180px);grid-template-columns:44px 1fr;column-gap:7px;padding:0}.life b{font-size:27px}.life i{margin-bottom:4px;height:8px}.life .face,#life1 .face{width:44px;height:50px}.life .face::before{inset:3px}#life1{grid-template-columns:1fr 44px;padding:0}
   #life0{left:calc(var(--sl) + 8px);bottom:calc(var(--sb) + 4px)}#life1{right:calc(var(--sr) + 8px);top:6px}.life::before{inset:-26px -20px -8px -60px}#life1::before{inset:-10px -60px -26px -20px}
   #tools{left:calc(var(--sl) + 8px);top:8px;gap:4px}#tools button{padding:5px 13px}
@@ -50,9 +50,9 @@ dialog{overscroll-behavior:contain}
   #sheet h3,#viewer h3{font-size:19px;margin-bottom:8px}#sheet>.row{margin-top:6px;padding:8px}#viewer{top:4px;max-height:calc(100vh - 8px)}
   .tile{width:62px;min-width:0}#menu{max-width:46vw}#menu button{padding:9px 16px;min-height:42px}
   #log{left:calc(var(--sl) + 8px);top:56px;width:min(320px,46vw);height:calc(100vh - 64px)}
-  #form h1{font-size:64px}#setupmsg{font-size:16px;margin:4px 0 14px}#gains{margin-bottom:12px;max-height:38vh;overflow:auto}#banner{font-size:26px}.life em{font-size:36px;left:54px;bottom:52px}#life1 em{right:54px;top:48px}
+  #form h2{font-size:64px}#setupmsg{font-size:16px;margin:4px 0 14px}#gains{margin-bottom:12px;max-height:38vh;overflow:auto}#banner{font-size:26px}.life em{font-size:36px;left:54px;bottom:52px}#life1 em{right:54px;top:48px}
 }
-@media(max-width:800px) and (orientation:portrait){.life em{left:64px;bottom:66px}#life1 em{right:64px;top:66px}#form h1{font-size:72px}}
+@media(max-width:800px) and (orientation:portrait){.life em{left:64px;bottom:66px}#life1 em{right:64px;top:66px}#form h2{font-size:72px}}
 /* 아래에서 올라온 창이 LP와 행동 단추에 가리지 않게 */
 @media(max-width:800px) and (orientation:portrait){body:has(#sheet:not([hidden],.zone),#viewer:not([hidden])) :is(#life0,#right){visibility:hidden}}
 @media(max-width:800px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
@@ -125,3 +125,14 @@ dialog{overscroll-behavior:contain}
 @media(max-width:800px) and (orientation:portrait){#floor{-webkit-mask:linear-gradient(#0000,#000 16% 84%,#0000);mask:linear-gradient(#0000,#000 16% 84%,#0000)}}
 @media(max-width:800px) and (orientation:portrait){#hand[open]{width:94vw}}
 @media(max-width:800px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){#sheet{scroll-padding-bottom:72px}#sheet .tiles{padding-bottom:10px}}
+/* ---------- 메이트: 내 메이트는 내 LP 위, 상대 메이트는 상대 LP 아래 ---------- */
+@media(max-width:800px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){#mates:not(.off){display:block;z-index:3}#mates .mate i{filter:drop-shadow(0 4px 4px #000a)}}
+@media(max-width:800px) and (orientation:portrait){#mates .my{left:10px;right:auto;bottom:calc(var(--sb) + 72px);width:46px}#mates .your{right:12px;left:auto;top:calc(var(--st) + 82px);width:50px}body:has(#sheet:not([hidden],.zone),#viewer:not([hidden])) #mates .my{visibility:hidden}}
+@media(max-height:500px) and (orientation:landscape){#mates .my{left:calc(var(--sl) + 12px);right:auto;bottom:calc(var(--sb) + 62px);width:min(9vw,74px)}#mates .your{right:calc(var(--sr) + 12px);left:auto;top:66px;width:min(8vw,64px)}}
+@media(max-width:800px) and (orientation:portrait){#turn{display:flex;align-items:baseline;gap:6px;white-space:nowrap;line-height:1.2}#turn small{margin:0;font-size:14px}}
+/* 손가락으로 누르는 것은 모두 44px 이상 */
+@media(max-width:800px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
+  .go{gap:0 6px!important}.go a,.go button,.go #purse{min-height:44px!important;min-width:44px;justify-content:center}.link,#new{min-width:44px;justify-content:center}#attr button,.attrs button{min-width:44px}
+  .see{min-width:60px;min-height:44px}#settings label{min-height:44px}#flow button.minor{min-height:44px;min-width:48px;padding:8px 6px 8px 12px}#tools button{min-height:44px}
+}
+@media(max-width:800px) and (orientation:portrait){:root{--bar2:calc(var(--sb) + 130px)}#mates .my{width:52px;bottom:calc(var(--sb) + 76px)}#flow{gap:0 4px}}
