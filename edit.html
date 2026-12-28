@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko" data-page="edit"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>덱 편집 - 카드 아레나</title>
+<link rel="stylesheet" href="/card-arena/web/base.css"><link rel="stylesheet" href="/card-arena/web/card.css"><link rel="stylesheet" href="/card-arena/web/edit.css"><link rel="stylesheet" href="/card-arena/web/phone.css"><link rel="icon" href="/card-arena/icon-192.png"><link rel="apple-touch-icon" href="/card-arena/icon-180.png"><link rel="manifest" href="/card-arena/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="카드 아레나"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0b0710"><meta name="robots" content="noindex"></head><body>
+<div id="work">
+  <aside id="info"><div id="big"></div><h2 id="name">카드를 가리키면 설명이 나옵니다</h2><p id="stat"></p><div id="desc"></div></aside>
+  <main>
+    <nav class="go" aria-label="주 메뉴"><strong>카드 아레나</strong><a href="/card-arena/">대진</a><a href="/card-arena/decks.html">덱 보관함</a><a href="/card-arena/edit.html" aria-current="page">덱 편집</a><a href="/card-arena/goals.html">미션</a><a href="/card-arena/goals.html#shop">상점</a><button type="button" data-limits>금제</button><button type="button" data-sound>소리</button></nav>
+    <div id="bar"><input id="deckname" class="field" placeholder="덱 이름" aria-label="덱 이름"><button class="btn main" id="save">저장</button><button class="btn" id="sort" type="button">정렬</button><button class="btn" id="draw">첫 패 시험</button><button class="btn" id="sleeve" type="button"><i id="sleeveicon"></i>슬리브</button><button class="link" id="new">비우기</button></div>
+    <p id="msg" role="status"></p>
+    <h2 id="h-main"></h2><div class="zone" id="main"></div>
+    <h2 id="h-extra"></h2><div class="zone" id="extra"></div>
+    <h2 id="h-side"></h2><div class="zone" id="side"></div>
+  </main>
+  <aside id="search">
+    <input id="q" type="search" class="field" placeholder="카드 이름이나 효과" aria-label="카드 검색">
+    <input type="hidden" id="attr" value=""><div id="chips"></div>
+    <div id="filters">
+      <select id="kind" class="field" aria-label="종류"><option value="">모든 종류</option><option value="monster">몬스터</option><option value="spell">마법</option><option value="trap">함정</option><option value="fusion">융합</option><option value="synchro">싱크로</option><option value="xyz">엑시즈</option><option value="link">링크</option><option value="ritual">의식</option><option value="pendulum">펜듈럼</option><option value="tuner">튜너</option></select>
+      <select id="race" class="field" aria-label="종족"><option value="">모든 종족</option></select>
+      <input id="level" class="field" type="number" min="1" max="13" placeholder="레벨" aria-label="레벨, 랭크, 링크">
+      <select id="scope" class="field" aria-label="카드 범위"><option value="">마스터 듀얼 카드</option><option value="all">전체 카드</option></select>
+    </div>
+    <p id="count"></p><div id="results"></div><button class="btn" id="more" hidden>더 보기</button>
+  </aside>
+</div>
+<script type="module" src="/card-arena/web/boot.js"></script></body></html>

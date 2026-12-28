@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="ko" data-page="home"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>카드 아레나</title><link rel="stylesheet" href="/card-arena/web/base.css"><link rel="stylesheet" href="/card-arena/web/card.css"><link rel="stylesheet" href="/card-arena/web/home.css"><link rel="stylesheet" href="/card-arena/web/phone.css"><link rel="icon" href="/card-arena/icon-192.png"><link rel="apple-touch-icon" href="/card-arena/icon-180.png"><link rel="manifest" href="/card-arena/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="카드 아레나"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0b0710"><meta name="robots" content="noindex"></head><body>
+<nav class="go" aria-label="주 메뉴"><strong>카드 아레나</strong><a href="/card-arena/decks.html">덱 보관함</a><a href="/card-arena/edit.html">새 덱 만들기</a><a href="/card-arena/goals.html">미션</a><a href="/card-arena/goals.html#shop">상점</a><button type="button" id="limits" data-limits>금제</button><button type="button" data-sound>소리</button><button type="button" id="update">카드 자료</button><button type="button" id="offline">백업</button><a id="purse" href="/card-arena/goals.html#shop"></a></nav>
+<main id="poster">
+  <section class="half" id="half0" aria-label="내 덱"></section><section class="half" id="half1" aria-label="상대 덱"></section>
+  <div id="center"><button id="start">듀얼</button>
+    <fieldset class="pickrow" id="first"><legend hidden>순서</legend><label><input type="radio" name="first" value="" checked><span>코인 토스</span></label><label><input type="radio" name="first" value="0"><span>선공</span></label><label><input type="radio" name="first" value="1"><span>후공</span></label></fieldset>
+    <fieldset class="pickrow" id="level"><legend>상대 실력</legend><label><input type="radio" name="level" value="0"><span>초급</span></label><label><input type="radio" name="level" value="1"><span>중급</span></label><label><input type="radio" name="level" value="2" checked><span>상급</span></label><label><input type="radio" name="level" value="3"><span>최상급</span></label></fieldset></div>
+</main>
+<script type="module" src="/card-arena/web/boot.js"></script></body></html>

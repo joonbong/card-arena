@@ -1,0 +1,50 @@
+효과음과 배경음에 쓴 녹음
+
+모두 CC0(저작권을 포기해 누구나 쓸 수 있는 녹음)이며, 여러 녹음을 겹치고 다듬어 만들었습니다.
+
+Kenney (https://kenney.nl)
+  DSGNBoom_LowBoom01, DSGNBoom_LowBoom02, EXPLDsgn_CrunchBlast02, METLImpt_MetalHit01, METLImpt_MetalHit02, METLImpt_MetalHit03, bookClose, bookFlip2, bookFlip3, bookOpen, bookPlace1, bookPlace2, card-place-1, card-place-2, card-place-3, card-shove-2, card-shove-3, card-shuffle, card-slide-1, card-slide-4, card-slide-5, card-slide-6, card-slide-7, chip-lay-1, chip-lay-2, chip-lay-3, cloth2, clothBelt, dice-throw-2, doorClose_4, drawKnife1, drawKnife2, drawKnife3, handleCoins2, knifeSlice, metalClick, metalLatch
+
+Freesound (https://freesound.org)
+  sfx_thunder blast - bajko  https://freesound.org/s/399656/
+  Hitting dish glass with fork - bpolat  https://freesound.org/s/200341/
+  Glass Smash - chewiesmissus  https://freesound.org/s/244238/
+  backwards swoosh with fast delay - Chriddof  https://freesound.org/s/135508/
+  Wind blowing through leaves - chrillz3r  https://freesound.org/s/336652/
+  Bullet Hit Metal - coolguy244e  https://freesound.org/s/267893/
+  Ambience EXT night beach waves strong wind distant - corkob  https://freesound.org/s/392663/
+  Mountain River - DallasBass  https://freesound.org/s/258005/
+  Whip Swoosh - JonasTisell  https://freesound.org/s/433611/
+  wind_gust - joseph.larralde  https://freesound.org/s/352421/
+  Whoosh - jsbarrett  https://freesound.org/s/393943/
+  Whoosh #1 - Kinoton  https://freesound.org/s/427823/
+  Thunder Clap And Rumble - Kinoton  https://freesound.org/s/397952/
+  Chimes harmony - LloydEvans09  https://freesound.org/s/185821/
+  Single chime - LloydEvans09  https://freesound.org/s/185822/
+  Metal Door Slam_SoundSmith - Lunardrive  https://freesound.org/s/48980/
+  Thump - Macif  https://freesound.org/s/207824/
+  Metallic_Barrel_Hits_Various - mickyman5000  https://freesound.org/s/340496/
+  BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41 - misosound  https://freesound.org/s/251759/
+  Wind_Chime_Monte_00 - monte32  https://freesound.org/s/361427/
+  VSH-19-fist-thump-concrete wall-kick - newagesoup  https://freesound.org/s/369120/
+  Small Explosion - Polytest  https://freesound.org/s/271979/
+  Swosh / Whoosh / Air Cut - qubodup  https://freesound.org/s/60030/
+  Swipe Whoosh - qubodup  https://freesound.org/s/60007/
+  whoosh 24 - qubodup  https://freesound.org/s/60011/
+  Fire Flame Burner - qubodup  https://freesound.org/s/176724/
+  swish Bamboo pole w insect net 12 - ra_gun  https://freesound.org/s/75544/
+  Glass-Hit - romulofs  https://freesound.org/s/127543/
+  Live Swoosh_30 - s-cheremisinov  https://freesound.org/s/402260/
+  CrashingMetalAndGlass - Sclolex  https://freesound.org/s/177959/
+  swish - simosco  https://freesound.org/s/235553/
+  Thunder - Stumber  https://freesound.org/s/348076/
+  windchimes2 - swordofkings128  https://freesound.org/s/423491/
+  Breaking Glass - Unopiate  https://freesound.org/s/189575/
+  metal-hammer-hit-01 - Vehicle  https://freesound.org/s/319529/
+  metal_rustle_clank - vibe_crc  https://freesound.org/s/59318/
+  Glass Break 001 - VSokorelos  https://freesound.org/s/346173/
+  chimney wind 1 - Walter_Odington  https://freesound.org/s/26189/
+  Breaking-Glass - wjl  https://freesound.org/s/267889/
+
+음악 (bgm-home, bgm-duel, bgm-danger)
+  이 프로그램을 위해 새로 지은 곡입니다. FluidR3 GM 사운드폰트(Frank Wen, MIT)와 FluidSynth로 연주했습니다.

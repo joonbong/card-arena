@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko" data-page="duel"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>듀얼 - 카드 아레나</title><link rel="stylesheet" href="/card-arena/web/base.css"><link rel="stylesheet" href="/card-arena/web/card.css"><link rel="stylesheet" href="/card-arena/web/duel.css"><link rel="stylesheet" href="/card-arena/web/phone.css"><link rel="icon" href="/card-arena/icon-192.png"><link rel="apple-touch-icon" href="/card-arena/icon-180.png"><link rel="manifest" href="/card-arena/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="카드 아레나"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0b0710"><meta name="robots" content="noindex"></head><body>
+<main id="table">
+  <div id="bg" aria-hidden="true"></div>
+  <div class="hand foe" id="hand1"></div><div id="stage"><div id="floor" aria-hidden="true"></div><div id="board"></div></div><div class="hand" id="hand0"></div>
+  <div id="mates"></div>
+  <svg id="arrow" aria-hidden="true"><line id="shot"/></svg>
+  <div id="banner" role="status"></div>
+  <div id="sheet" role="dialog" aria-live="polite" hidden></div><div id="viewer" role="dialog" hidden></div><div id="menu" role="menu" hidden></div>
+</main>
+<aside id="left" class="zoomed" hidden><div id="art"></div><h2 id="name"></h2><p id="stat"></p><div id="desc"></div></aside>
+<div class="life foe zoomed" id="life1"><u class="face"></u><span id="who1">상대</span><b id="lp1">8000</b><i id="lpb1"></i></div>
+<div class="life zoomed" id="life0"><u class="face"></u><span id="who0">나</span><b id="lp0">8000</b><i id="lpb0"></i></div>
+<aside id="right" class="zoomed"><div id="turn"></div><ol id="phases"></ol><div id="flow"></div></aside>
+<ol id="chain" class="zoomed" aria-label="체인" hidden></ol>
+<div id="tools" class="zoomed"><button class="cut8" id="logopen" aria-expanded="false">기록</button><button class="cut8" id="setopen">설정</button></div>
+<div id="log" class="zoomed" aria-label="듀얼 기록" hidden></div>
+<dialog id="settings"><h2>설정</h2>
+  <label>상대 실력 (다음 듀얼부터) <select id="level" class="field"><option value="0">초급: 효과를 자주 놓침</option><option value="1">중급: 정해진 요령대로</option><option value="2">상급: 할 수 있는 수를 모두 둬 보고 고름</option><option value="3">최상급: 이어지는 수와 상대의 다음 턴까지 봄</option></select></label>
+  <label>체인 확인 <select id="mode" class="field"><option value="auto">필요할 때만</option><option value="on">항상</option><option value="off">끄기</option></select></label>
+  <label>진행 속도 <select id="speed" class="field"><option value="1">보통</option><option value=".35">빠르게</option><option value="1.8">느리게</option></select></label>
+  <label>음악 <input type="range" id="volmus" min="0" max="100"></label>
+  <label>효과음 <input type="range" id="volfx" min="0" max="100"></label>
+  <label>필드 배경음 <input type="range" id="volamb" min="0" max="100"></label>
+  <label>발동과 소환 연출 <select id="cine" class="field"><option value="first">처음엔 길게, 다음부터 짧게</option><option value="on">항상 길게</option><option value="off">끄기</option></select></label>
+  <label>화면 품질 <select id="power" class="field"><option value="auto">자동: 컴퓨터에 맞춤</option><option value="2">높음</option><option value="1">보통</option><option value="0">가벼움: 느린 컴퓨터용</option></select></label>
+  <label id="style">카드 그림 </label>
+  <label>카드 놓을 존 자동 선택 <input type="checkbox" id="autozone"></label>
+  <label>메이트 보이기 <input type="checkbox" id="showmate" checked></label>
+  <label>존 이름 표시 <input type="checkbox" id="zonename" checked></label>
+  <h3>필드</h3><p id="fieldfor"></p><div id="fields" role="radiogroup" aria-label="필드 고르기"></div>
+  <div class="line"><label class="btn filebtn">내 필드 이미지 올리기<input type="file" id="bgfile" accept="image/jpeg,image/png,image/webp" multiple></label><button class="btn" id="bgreset">이 이미지 지우기</button><a class="link" href="/card-arena/goals.html#shop">상점에서 더 보기</a></div>
+  <label>내 이미지 어둡기 <input type="range" id="bgdim" min="0" max="85" value="40"></label><p id="bgmsg" role="status"></p>
+  <h3>단축키</h3><dl id="keys"><dt>스페이스</dt><dd>예, 결정</dd><dt>N 또는 오른쪽 클릭</dt><dd>아니요, 취소, 발동하지 않음</dd><dt>B</dt><dd>배틀 페이즈</dd><dt>M</dt><dd>메인 페이즈 2</dd><dt>E</dt><dd>턴 종료</dd><dt>V</dt><dd>선택 창을 접고 필드 보기</dd><dt>L</dt><dd>기록</dd><dt>F11</dt><dd>전체 화면</dd><dt>카드에 오른쪽 클릭</dt><dd>크게 보기</dd></dl>
+  <div class="line"><button class="btn main" id="setclose">닫기</button></div>
+</dialog>
+<div id="setup"><form id="form"><h1 id="result"></h1><i class="rule"></i><p id="setupmsg" role="status"></p><ul id="gains" aria-label="이룬 것"></ul><div class="line"><button class="btn main" id="go">다시 듀얼</button><a class="btn" href="/card-arena/">홈으로</a></div></form></div>
+<script type="module" src="/card-arena/web/boot.js"></script>
+</body></html>

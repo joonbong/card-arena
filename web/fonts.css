@@ -1,0 +1,9 @@
+/* 무료 대체 글꼴(OFL) */
+@font-face{font-family:'Song Myung';src:url(/card-arena/web/fonts/song-myung-korean-400-normal.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Gowun Batang';src:url(/card-arena/web/fonts/gowun-batang-korean-400-normal.woff2) format('woff2');font-weight:100 500;font-display:swap}
+@font-face{font-family:'Gowun Batang';src:url(/card-arena/web/fonts/gowun-batang-latin-400-normal.woff2) format('woff2');font-weight:100 500;font-display:swap;unicode-range:U+20-7E,U+A0-FF}
+@font-face{font-family:'Gowun Batang';src:url(/card-arena/web/fonts/gowun-batang-korean-700-normal.woff2) format('woff2');font-weight:600 900;font-display:swap}
+@font-face{font-family:'Gowun Batang';src:url(/card-arena/web/fonts/gowun-batang-latin-700-normal.woff2) format('woff2');font-weight:600 900;font-display:swap;unicode-range:U+20-7E,U+A0-FF}
+@font-face{font-family:'Alegreya SC';src:url(/card-arena/web/fonts/alegreya-sc-latin-700-normal.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Hahmlet;src:url(/card-arena/web/fonts/hahmlet-korean-700-normal.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Hahmlet;src:url(/card-arena/web/fonts/hahmlet-latin-700-normal.woff2) format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+20-7E,U+A0-FF}
