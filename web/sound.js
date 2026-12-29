@@ -1,7 +1,7 @@
 // 효과음, 필드 배경음, 음악. 음량은 셋을 따로 조절
 const LIST = 'draw1 draw2 draw3 set pos summon special spell trap effect chain resolve slash hit damage lp grave turn phase hover click open close deny'.split(' ');   // 자주 쓰는 소리는 미리 풀어 둠
-const REST = 'shuffle back ace negate charge hitbig destroy banish heal battle coin dice start win lose sleeve save finalcut finalcharge finalhit a-light a-dark a-fire a-water a-wind a-earth a-divine s-fusion s-synchro s-xyz s-link s-ritual quickspell fieldspell counter handtrap fromgrave bounce tribute discard mill limited heart glass impact collapse meteor petal swarm seal thunder hole gale judge ripple barrier revive coins reward m-rabbit m-toad m-wisp'.split(' ');   // 나머지는 받아만 두고 처음 쓸 때 풂
-const GAIN = { finalhit: 1, finalcharge: .95, finalcut: .95,  hover: .5, ace: 1, special: .9, lp: .8, 'm-rabbit': .6, 'm-toad': .7, 'm-wisp': .6, limited: .8, discard: 1, mill: 1, grave: .7, resolve: .7 };
+const REST = 'shuffle back ace negate charge hitbig destroy banish heal battle coin dice start win lose sleeve save finalcut finalcharge finalhit a-light a-dark a-fire a-water a-wind a-earth a-divine s-fusion s-synchro s-xyz s-link s-ritual quickspell fieldspell counter handtrap fromgrave bounce tribute discard mill limited heart glass impact collapse meteor petal swarm seal thunder hole gale judge ripple barrier revive coins reward m-rabbit m-toad m-wisp m-drake'.split(' ');   // 나머지는 받아만 두고 처음 쓸 때 풂
+const GAIN = { finalhit: 1, finalcharge: .95, finalcut: .95,  hover: .5, ace: 1, special: .9, lp: .8, 'm-rabbit': .6, 'm-toad': .7, 'm-wisp': .6, 'm-drake': .6, limited: .8, discard: 1, mill: 1, grave: .7, resolve: .7 };
 export const volume = { fx: .8, amb: .35, mus: .5 };
 try { Object.assign(volume, JSON.parse(localStorage.getItem('volume') ?? '{}')); } catch {}
 // 되풀이 구간: 파일 앞뒤에 겹쳐 둔 부분을 빼고 정확히 한 바퀴

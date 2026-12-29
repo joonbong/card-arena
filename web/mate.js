@@ -1,7 +1,7 @@
 // 메이트: 필드 옆에서 듀얼을 지켜보는 친구. 그림 52장을 이어 붙여 움직임
 import { power } from './power.js';
 import { play as sound } from './sound.js';
-export const MATES = { rabbit: '달토끼', toad: '금두꺼비', wisp: '도깨비불' };
+export const MATES = { rabbit: '달토끼', toad: '금두꺼비', wisp: '도깨비불', drake: '아기 용' };
 const PLAY = { idle: [0, 24, 14], joy: [24, 16, 16], hurt: [40, 12, 14] }, COLS = 8, ROWS = 7;   // 시작, 장수, 초당 장수
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 export function mate(id, { small = false } = {}) {

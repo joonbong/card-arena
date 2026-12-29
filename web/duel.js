@@ -2,7 +2,7 @@ import { own } from './backend.js';
 import { lift } from './art.js';
 import { phaseName } from './chain.js';
 import { LOC, MSG, freeZones, sumOK, down, defense, isLink } from './duel-core.js';
-import { FIELDS as FREE, EXTRA, AMBIENT, BY_ATTR, PLACE, fieldImage } from './field.js';
+import { FIELDS as FREE, EXTRA, AMBIENT, BY_ATTR, tall, fieldImage } from './field.js';
 import { frame, zoom, styleSelect, artOf } from './card.js';
 import { show as cinema } from './fx.js';
 import { describe, statLine, SYS, WIN_REASON, attrName, raceName, segments, effectOf, writeText } from './strings.js';
@@ -14,6 +14,7 @@ import { sign, signed, STORMS } from './signature.js';
 import { mate, MATES } from './mate.js';
 import { hasMate } from './goals.js';
 import { power, setPower, onPower } from './power.js';
+import { air } from './air.js';
 import { sleeveUrl, sleeves } from './sleeves.js';
 import { watch as tally, settle } from './goals.js';
 import { mine as purse, keep, gem } from './purse.js';
@@ -719,7 +720,7 @@ function setField(name) {
   if (name) picks[deckKey()] = name; else delete picks[deckKey()];
   try { localStorage.setItem('fields', JSON.stringify(picks)); } catch {} drawFields();
 }
-Object.assign($('floor').style, PLACE);
+tall.addEventListener('change', () => { $('floor').dataset.name = ''; drawFields(); });
 const thumbs = Object.fromEntries(Object.keys(FIELDS).map(k => [k, fieldImage(k, true)]));
 const ownUrl = name => `url("${own.field[name]}")`;
 function drawFields() {
@@ -727,8 +728,8 @@ function drawFields() {
   field = valid ? pick : autoField();
   const own = field.startsWith('own:') ? field.slice(4) : '';
   $('bg').classList.toggle('on', !!own); $('table').classList.toggle('has-bg', !!own); $('bgdim').disabled = $('bgreset').disabled = !own;
-  if (own) $('bg').style.backgroundImage = ownUrl(own);
-  else if ($('floor').dataset.name !== field) { $('floor').dataset.name = field; $('floor').style.backgroundImage = fieldImage(field); if (live) ambience(AMBIENT[field] ?? field); }
+  if (own) { $('bg').style.backgroundImage = ownUrl(own); air(''); $('floor').dataset.name = ''; }
+  else if ($('floor').dataset.name !== field) { $('floor').dataset.name = field; $('floor').style.backgroundImage = fieldImage(field); air(field); if (live) ambience(AMBIENT[field] ?? field); }
   const list = [['', `자동: ${FIELDS[autoField()]}`, thumbs[autoField()]], ...Object.entries(FIELDS).map(([k, n]) => [k, n, thumbs[k]]), ...mineFields.map(n => ['own:' + n, n.replace(/\.\w+$/, ''), ownUrl(n)])];
   $('fields').replaceChildren(...list.map(([k, name, image]) => {
     const b = el('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', valid ? k === pick : k === '');
@@ -768,7 +769,7 @@ $('settings').onclick = e => { if (e.target === $('settings')) $('settings').clo
 const want = new URLSearchParams(location.search), stored = k => { try { const v = sessionStorage.getItem(k); return v; } catch { return null; } }, pressed = !!stored('go') || want.has('me'), rest = pressed ? null : unfinished(), last = rest?.keys ?? match(); try { sessionStorage.removeItem('go'); } catch {}
 $('setup').classList.add('wait'); cards = await cardMap();
 const decks = (await library()).decks;
-[want.get('me') ?? last[0] ?? 'preset:푸른 눈', want.get('foe') ?? last[1] ?? 'preset:블랙 매지션'].forEach((k, i) => chosen[i] = decks.find(d => d.key === k) ?? (rest ? { key: k, name: rest.names[i], attr: 32, cover: [], problems: [], src: '' } : null));
+[want.get('me') ?? last[0] ?? 'preset:푸른 눈', want.get('foe') ?? last[1] ?? 'preset:블랙 매지션'].forEach((k, i) => chosen[i] = decks.find(d => d.key === k) ?? (rest ? { key: k, name: rest.names[i], attr: 32, cover: [], problems: [], src: '' } : decks.find(d => d.key === ['preset:푸른 눈', 'preset:블랙 매지션'][i]) ?? decks[0]));   // 지운 덱이 남아 있으면 기본 덱으로
 hue = chosen.map(d => d?.attr || 32); const picksOf = await sleeves(); backs = chosen.map((d, i) => sleeveUrl(picksOf.picks[d?.key], hue[i], i === 1 && !picksOf.picks[d?.key] && hue[0] === hue[1]));
 document.body.dataset.attr = hue[0]; paint($('life0'), 0); paint($('life1'), 1);
 for (const [i, n] of [[0, '--log-me'], [1, '--log-foe']]) { document.body.style.setProperty(n, i && hue[0] === hue[1] ? '#e8ded0' : getComputedStyle($('life' + i)).getPropertyValue('--tint')); $('life' + i).style.setProperty('--sleeve', backs[i]); const url = artOf(card(chosen[i]?.cover?.[0])); lift(url).then(ok => ok && $('life' + i).style.setProperty('--face', `url("${url}")`)); }

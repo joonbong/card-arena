@@ -6,7 +6,7 @@ export const LEVELS = ['초급', '중급', '상급', '최상급'];
 export const SHOP = [
   { id: 'sleeve:snow', name: '은빛 눈꽃', price: 300 }, { id: 'sleeve:maple', name: '단풍 홍엽', price: 300 }, { id: 'sleeve:scale', name: '비취 비늘', price: 400 },
   { id: 'sleeve:gate', name: '천상의 문', price: 500 }, { id: 'sleeve:eclipse', name: '일식', price: 600 },
-  { id: 'mate:toad', name: '금두꺼비', price: 700 }, { id: 'mate:wisp', name: '도깨비불', price: 900 },
+  { id: 'mate:toad', name: '금두꺼비', price: 700 }, { id: 'mate:wisp', name: '도깨비불', price: 900 }, { id: 'mate:drake', name: '아기 용', price: 1200 },
   { id: 'field:frost', name: '서리 왕좌', price: 800 }, { id: 'field:dunes', name: '태양의 유적', price: 800 }, { id: 'field:blossom', name: '벚꽃 물가', price: 1000 }, { id: 'field:neon', name: '한밤의 회로', price: 1200 },
 ];
 export const priceOf = id => SHOP.find(x => x.id === id);

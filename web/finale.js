@@ -3,6 +3,7 @@ import * as vfx from './vfx.js';
 import { reel } from './fx.js';
 import { play as sound } from './sound.js';
 import { power } from './power.js';
+import { tall } from './field.js';
 import { storm, clearStorm } from './storm.js';
 // 화면을 누르면 남은 시간을 건너뜀
 function hurry() { let cut = false, wake = () => {}; const skip = () => { cut = true; wake(); }; addEventListener('pointerdown', skip, true); return { wait: ms => new Promise(r => { if (cut) return r(); const t = setTimeout(r, ms); wake = () => { clearTimeout(t); r(); }; }), done: () => removeEventListener('pointerdown', skip, true), cut: () => cut }; }
@@ -83,26 +84,29 @@ export async function fall({ low, from, tone = '#ff5a3c' }) {
   n.textContent = '0'; box.classList.add('hit'); sound('impact'); const [x, y] = mid(n), S = Math.min(innerWidth, innerHeight); vfx.flare(x, y, S * 1.2, tone, { life: .5 }); vfx.ring(x, y, S * .8, tone, { flat: .5 }); vfx.debris(x, y, 26, tone, { speed: 900, size: 18 }); vfx.sparks(x, y, 70, '#ffd27a', { speed: 1000 }); vfx.shake(22, 560);
   await h.wait(330); sound('collapse'); crumble(low); await h.wait(820); h.done(); box.classList.add('end'); setTimeout(() => box.remove(), 300);
 }
-// 진 쪽의 바닥과 카드가 조각나서 아래로 꺼짐
+// 진 쪽의 바닥과 카드가 조각나서 아래로 꺼짐. 조각은 캔버스 한 장에 그림(조각마다 층을 만들면 휴대폰 메모리가 모자람)
 const fallen = [];
 function crumble(low) {
-  const floor = document.getElementById('floor'), stage = document.getElementById('stage'); if (!floor || !stage) return; const y0 = low ? 50 : 0, NX = 6, NY = 4, box = stage.getBoundingClientRect(), cut = box.top + box.height * .5;
-  if (floor.offsetParent !== null) {   // 조각은 캔버스 한 장에 그림. 조각마다 층을 만들면 휴대폰 메모리가 모자람
-    const url = /url\("?([^")]+)/.exec(getComputedStyle(floor).backgroundImage)?.[1], W = floor.offsetWidth, H = floor.offsetHeight, q = Math.min(1.5, devicePixelRatio || 1, 1400 / Math.max(W, H)), cv = document.createElement('canvas'), g = cv.getContext('2d'), img = new Image();
-    cv.width = W * q; cv.height = H * q; cv.className = 'rubble'; cv.style.cssText = floor.style.cssText; cv.style.backgroundImage = 'none'; fallen.push(cv);
-    const p = Array.from({ length: NY + 1 }, (_, j) => Array.from({ length: NX + 1 }, (_, i) => [(i + (i && i < NX ? Math.random() * .5 - .25 : 0)) / NX * W, (y0 + (j + (j && j < NY ? Math.random() * .5 - .25 : 0)) / NY * 50) / 100 * H])), bits = [];
-    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const v = [p[j][i], p[j][i + 1], p[j + 1][i + 1], p[j + 1][i]], cx = (v[0][0] + v[2][0]) / 2, cy = (v[0][1] + v[2][1]) / 2; bits.push({ v, cx, cy, wait: Math.hypot(cx / W * 100 - 50, (cy / H * 100 - 50) * .8) * 7 + Math.random() * 120, spin: Math.random() * 2 - 1, far: .35 + Math.random() * .3, thin: Math.random() * .7 }); }
+  const floor = document.getElementById('floor'), stage = document.getElementById('stage'); if (!floor || !stage) return; const NX = 8, NY = 4, box = stage.getBoundingClientRect(), cut = box.top + box.height * .5;
+  if (floor.offsetParent !== null) {
+    const url = /url\("?([^")]+)/.exec(getComputedStyle(floor).backgroundImage)?.[1], W = floor.offsetWidth, H = floor.offsetHeight, w = stage.offsetWidth / 10.715, q = Math.min(1.5, devicePixelRatio || 1, 2200 / Math.max(W, H)), cv = document.createElement('canvas'), g = cv.getContext('2d'), img = new Image(); cv.width = W * q; cv.height = H * q; cv.className = 'rubble'; cv.setAttribute('aria-hidden', 'true'); fallen.push(cv);
+    // 판의 반쪽을 원근에 맞춘 사다리꼴로 나눔
+    const way = low ? 1 : -1, [tilt, far] = tall.matches ? [.4189, 19] : [.5585, 17.5], at = (u, v) => { const X = u * 6.25 * (1 - Math.max(0, v - .72) * .42), Y = -.38 + way * v * 4.36, k = far / (far - Y * Math.sin(tilt)); return [W / 2 + X * k * w, H * .485 + Y * Math.cos(tilt) * k * w]; },   // 화면의 원근과 같은 계산
+      jig = () => Math.random() * .5 - .25, p = Array.from({ length: NY + 1 }, (_, j) => Array.from({ length: NX + 1 }, (_, i) => at((i + (i && i < NX ? jig() : 0)) / NX * 2 - 1, (j + (j && j < NY ? jig() : 0)) / NY))), bits = [], rim = [[-1, 0], [1, 0], [1, .74], [.98, .8], [.94, 1], [-.94, 1], [-.98, .8], [-1, .74]].map(q => at(...q));
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const v = [p[j][i], p[j][i + 1], p[j + 1][i + 1], p[j + 1][i]], cx = (v[0][0] + v[2][0]) / 2, cy = (v[0][1] + v[2][1]) / 2; bits.push({ v, cx, cy, wait: Math.hypot((cx - W / 2) / w, (cy - H * .485) / w) * 62 + Math.random() * 120, spin: Math.random() * 2 - 1, far: .2 + Math.random() * .2, thin: Math.random() * .7 }); }
+    const draw = v => { g.beginPath(); v.forEach(([x, y], n) => g[n ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); };
     img.onload = () => {
-      if (!fallen.includes(cv)) return; floor.style.clipPath = low ? 'inset(0 0 50% 0)' : 'inset(50% 0 0 0)'; floor.after(cv); const t0 = performance.now();
-      const step = now => { if (!cv.isConnected) return; g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, W, H); let busy = false;
-        for (const b of bits) { const k = Math.min(1, Math.max(0, (now - t0 - b.wait) / 850)); if (k < 1) busy = true; else continue; const e = Math.max(0, k - .18) / .82, f = e * e; g.save(); g.translate(b.cx, b.cy + Math.min(k * 5, 1) * 5 + f * H * b.far); g.rotate(b.spin * (.05 * Math.min(1, k * 5) + f * 1.4)); g.scale(1 - f * .4, (1 - f * .4) * (1 - f * b.thin)); g.translate(-b.cx, -b.cy); g.globalAlpha = 1 - f; g.beginPath(); b.v.forEach(([x, y], n) => g[n ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.save(); g.clip(); g.drawImage(img, 0, 0, W, H); g.fillStyle = `rgba(5,3,4,${f * .75})`; g.fillRect(0, 0, W, H); g.restore(); g.strokeStyle = `rgba(255,226,170,${.55 * (1 - e)})`; g.lineWidth = 1.2; g.stroke(); g.restore(); }
-        if (busy) requestAnimationFrame(step); else g.clearRect(0, 0, W, H); }; requestAnimationFrame(step);
-    }; if (url) img.src = url; }
+      if (!fallen.includes(cv)) return; floor.after(cv); const t0 = performance.now(), hole = g.createLinearGradient(0, rim[0][1], 0, rim[4][1]); hole.addColorStop(low ? 0 : 1, '#1a0f14'); hole.addColorStop(low ? 1 : 0, '#050304');
+      const step = now => { if (!cv.isConnected) return; g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, W, H); draw(rim); g.fillStyle = hole; g.fill(); g.strokeStyle = '#ffb07a80'; g.lineWidth = 2; g.stroke(); let busy = false;
+        for (const b of bits) { const k = Math.min(1, Math.max(0, (now - t0 - b.wait) / 850)); if (k < 1) busy = true; else continue; const e = Math.max(0, k - .18) / .82, f = e * e; g.save(); g.translate(b.cx, b.cy + Math.min(k * 5, 1) * 4 + f * H * b.far); g.rotate(b.spin * (.05 * Math.min(1, k * 5) + f * 1.4)); g.scale(1 - f * .4, (1 - f * .4) * (1 - f * b.thin)); g.translate(-b.cx, -b.cy); g.globalAlpha = 1 - f; draw(b.v); g.save(); g.clip(); g.drawImage(img, 0, 0, W, H); g.fillStyle = `rgba(5,3,4,${f * .75})`; g.fillRect(0, 0, W, H); g.restore(); g.strokeStyle = `rgba(255,226,170,${.55 * (1 - e)})`; g.lineWidth = 1.2; g.stroke(); g.restore(); }
+        if (busy) requestAnimationFrame(step); }; requestAnimationFrame(step);
+    }; if (url) img.src = url;
+  }
   for (const s of stage.querySelectorAll('.slot')) { const r = s.getBoundingClientRect(); if ((r.top + r.height / 2 > cut) !== low) continue; s.animate([{ transform: 'none' }, { transform: `translateY(${180 + Math.random() * 140}px) rotate(${Math.random() * 80 - 40}deg) scale(.6)`, opacity: 0 }], { duration: 760, delay: Math.random() * 380, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' }); }
   vfx.dust(box.left + box.width / 2, low ? box.top + box.height * .75 : box.top + box.height * .25, box.width * .4); vfx.shake(12, 900);
 }
 // 새 듀얼을 위해 바닥을 되돌림
-export function mend() { for (const s of fallen.splice(0)) s.remove(); const f = document.getElementById('floor'); if (f) f.style.clipPath = ''; for (const s of document.querySelectorAll('#stage .slot')) s.getAnimations().forEach(a => a.cancel()); }
+export function mend() { for (const s of fallen.splice(0)) s.remove(); for (const s of document.querySelectorAll('#stage .slot')) s.getAnimations().forEach(a => a.cancel()); }
 // 승패 장면. show: 내세울 카드의 요소
 export async function curtain({ win, card, tone = '#ffd86b', pace = 1 }) {
   if (still.matches || document.hidden) return; const k = Math.min(1.2, pace), box = el('div', win ? 'win' : 'lose'), word = el('b', ''); box.id = 'triumph'; box.setAttribute('aria-hidden', 'true'); [...(win ? '승리' : '패배')].forEach((ch, i) => { const s = el('span', '', ch); s.style.animationDelay = `${(260 + i * 170) * k}ms`; word.append(s); });

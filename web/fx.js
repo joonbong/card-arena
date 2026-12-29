@@ -1,5 +1,6 @@
 // 일러스트 3D 연출: 그림 한 장에서 앞뒤 거리를 어림해, 입체로 기울고 숨 쉬듯 움직이게 함 (WebGL)
 import { power, onPower, drop } from './power.js';
+import { crisp } from './crisp.js';
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const VERT = 'attribute vec2 a;varying vec2 p;void main(){p=a;gl_Position=vec4(a,0.,1.);}';
 const FRAG = `precision highp float;
@@ -95,7 +96,7 @@ function depth(img) {
   g.putImageData(im, 0, 0); return c;
 }
 import { lift } from './art.js';
-const pics = new Map();
+const pics = new Map(), SIDE = [512, 1024, 1536];
 // [그림, 거리 그림]. 그림이 없는 카드는 속성 문양을 그려서 씀
 export function picture(c, url) {
   if (!pics.has(c.id)) {
@@ -103,7 +104,7 @@ export function picture(c, url) {
     pics.set(c.id, (async () => {
       const a = document.createElement('canvas'); a.width = a.height = 512; const g = a.getContext('2d');
       const img = null;   // 그림 사이트가 가공을 막으므로 배경 문양만 그리고, 그림은 그 위에 얹음
-      if (img) { g.drawImage(img, 0, 0, 512, 512); return [a, depth(a), img.width / img.height]; }
+      if (img) { const n = SIDE[power.level], big = power.level ? crisp(img, n) ?? img : img; a.width = a.height = power.level ? Math.min(n, Math.max(512, big.width)) : 512; g.imageSmoothingQuality = 'high'; g.drawImage(big, 0, 0, a.width, a.height); return [a, depth(a), img.width / img.height]; }
       pics.delete(c.id);
       const tone = TONE[element(c)], bg = g.createLinearGradient(0, 0, 512, 512); bg.addColorStop(0, tone[0]); bg.addColorStop(1, tone[1]); g.fillStyle = bg; g.fillRect(0, 0, 512, 512);
       g.translate(256, 256); for (const [r, fill] of [[190, tone[1]], [168, tone[0]], [138, tone[1]]]) { g.beginPath(); for (let i = 0; i < 6; i++) g.lineTo(Math.sin(i * Math.PI / 3) * r, Math.cos(i * Math.PI / 3) * r); g.fillStyle = fill; g.fill(); }
@@ -118,7 +119,7 @@ const cover = (r, a = 1) => r > a ? [1, a / r] : [r / a, 1];
 const ease = x => 1 - (1 - x) ** 3, clamp = x => Math.max(0, Math.min(1, x));
 let stage, kit, broken = false, skip = null;
 // 그리는 해상도(가로). 버벅이면 스스로 낮추고 기억함
-let quality = 1600; onPower(level => { let q = 0; try { q = +localStorage.getItem('fxq') || 0; } catch {} quality = [560, 1100, 1600][level]; if (q) quality = Math.min(quality, q); });
+let quality = 2200; onPower(level => { let q = 0; try { q = +localStorage.getItem('fxq2') || 0; } catch {} quality = [560, 1200, 2200][level]; if (q) quality = Math.min(quality, q); });
 addEventListener('pointerdown', () => skip?.(), true); addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === ' ') skip?.(); }, true);
 // 발동·소환 연출. 할 수 없는 환경이면 false를 돌려주고, 부른 쪽이 기본 알림을 띄움
 export async function show(c, url, { label = '', text: words = '', foe = false, ms = 1700, hit = .27, from = null, onHit = null } = {}) {
@@ -136,7 +137,7 @@ export async function show(c, url, { label = '', text: words = '', foe = false, 
       const t0 = performance.now(); skip = () => cut = true;
       let struck = false, last = 0, slow = 0; const step = now => {
         if (last) slow = Math.max(0, slow + (now - last > 26 ? 1 : -.5)); last = now; if (slow >= 5 && quality <= 520) { slow = 0; if (!drop() && !power.level) broken = true; }
-        if (slow >= 5 && quality > 520) { slow = 0; quality = Math.round(quality * .72); fit(); try { localStorage.setItem('fxq', quality); } catch {} }
+        if (slow >= 5 && quality > 520) { slow = 0; quality = Math.round(quality * .72); fit(); try { localStorage.setItem('fxq2', quality); } catch {} }
         if (!kit) return done(); const x = (now - t0) / ms; if (x >= 1 || cut) return done();
         if (x >= hit * .8 && !struck) { struck = true; onHit?.(); } const i = ease(clamp(x / hit)), o = clamp((x - .86) / .14), h = clamp((x - hit) / (.86 - hit));
         paint({ asp: cover(1, pic[2]), t: (now - t0) / 1000 + 1, yaw: dir * ((1 - i) * 5.2 + .42 - h * .62), look: [dir * (.42 - h * .9), .13 * Math.sin(h * 3.1) - .05], at: [a[0] + (rest[0] - a[0]) * i, a[1] + (rest[1] - a[1]) * i], size: (.08 + .54 * i + .05 * h + .5 * o * o) * tall, fade: clamp(x / .05) * (1 - o), burst: clamp((x - hit * .8) / .34) });
@@ -171,7 +172,7 @@ export async function liveArt(box, c, url) {
 export async function reel(box, c, url) {
   try {
     const real = await lift(url); if (real) { real.className = 'reel'; box.append(real); return () => {}; }
-    const pic = await picture(c, url), cv = document.createElement('canvas'), k = Math.min(1, quality / 1600); cv.width = box.clientWidth * k; cv.height = box.clientHeight * k; const kit2 = start(cv); if (!kit2) return () => {};
+    const pic = await picture(c, url), cv = document.createElement('canvas'), k = Math.min(devicePixelRatio || 1, quality / innerWidth); cv.width = box.clientWidth * k; cv.height = box.clientHeight * k; const kit2 = start(cv); if (!kit2) return () => {};
     kit2.load(c, pic); box.append(cv); let on = true; const t0 = performance.now(), asp = cover(cv.width / cv.height, pic[2]);
     const step = t => { if (!on || !cv.isConnected) { kit2.gl.getExtension('WEBGL_lose_context')?.loseContext(); return; } const s = (t - t0) / 1000; kit2.draw({ live: 1, asp: asp.map(v => v * (.98 - s * .06)), t: s * 1.6, look: [.5 - s * .55, .1 - s * .08] }); requestAnimationFrame(step); };
     step(t0); return () => { on = false; };
