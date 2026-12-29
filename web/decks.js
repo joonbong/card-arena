@@ -103,7 +103,7 @@ export async function pickDeck(title, list, cards, attr) {
     };
     q.oninput = draw; x.onclick = () => box.close(); box.onclick = e => { if (e.target === box) box.close(); };
     box.onclose = () => { box.remove(); done(chosen); };
-    draw(); box.showModal(); q.focus();
+    draw(); box.showModal(); if (matchMedia('(pointer:coarse)').matches) x.focus({ preventScroll: true }); else q.focus();
   });
 }
 

@@ -36,8 +36,8 @@ export async function limitBox(tab = 'now', news = false) {
 }
 // 다음 금제가 새로 발표됨: 하던 일을 막지 않고 아래쪽에 알림
 function notice() {
-  document.querySelector('.notice')?.remove(); const n = el('aside', 'notice'), go = el('button', 'btn', '바뀌는 카드 보기'), x = el('button', 'link', '닫기'), away = () => { saw(); dot(); n.remove(); };
-  n.setAttribute('role', 'status'); n.append(el('p', '', `${day(limits.next)}에 금제가 바뀝니다. 카드 ${limits.nextChanges.length}장이 달라지고${limits.nextBroken.length ? `, 내 덱 ${limits.nextBroken.length}개를 고쳐야 합니다.` : ' 내 덱은 그대로 쓸 수 있습니다.'}`), go, x); go.onclick = () => { away(); limitBox('next'); }; x.onclick = away; document.body.append(n);
+  document.querySelector('.notice')?.remove(); const n = el('aside', 'notice'), go = el('button', 'btn', '보기'), x = el('button', 'link', '닫기'), away = () => { saw(); dot(); n.remove(); };
+  n.setAttribute('role', 'status'); n.append(el('p', '', `${day(limits.next)}에 카드 ${limits.nextChanges.length}장의 금제가 바뀌고${limits.nextBroken.length ? `, 내 덱 ${limits.nextBroken.length}개를 고쳐야 합니다.` : ' 내 덱은 그대로 쓸 수 있습니다.'}`), go, x); go.onclick = () => { away(); limitBox('next'); }; x.onclick = away; document.body.append(n);
 }
 const dot = () => { for (const b of document.querySelectorAll('[data-limits]')) b.classList.toggle('dot', !!limits.next && limits.seen?.next !== limits.next); };
 function tellNews() {

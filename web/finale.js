@@ -2,6 +2,7 @@
 import * as vfx from './vfx.js';
 import { reel } from './fx.js';
 import { play as sound } from './sound.js';
+import { power } from './power.js';
 import { storm, clearStorm } from './storm.js';
 // 화면을 누르면 남은 시간을 건너뜀
 function hurry() { let cut = false, wake = () => {}; const skip = () => { cut = true; wake(); }; addEventListener('pointerdown', skip, true); return { wait: ms => new Promise(r => { if (cut) return r(); const t = setTimeout(r, ms); wake = () => { clearTimeout(t); r(); }; }), done: () => removeEventListener('pointerdown', skip, true), cut: () => cut }; }
@@ -65,6 +66,10 @@ function boom([x, y], tone, S, ang) {
 }
 // 화면을 칼자국을 따라 둘로 나눠 어긋나게 했다가 되돌림
 function split(table, a, k) {
+  if (power.level < 2) {   // 가벼운 기기: 화면을 통째로 복제하지 않고 벌어진 틈만 보여 줌
+    const L = Math.hypot(innerWidth, innerHeight) * 1.1, e = el('div', 'rift'); e.style.cssText = `width:${L}px;margin-left:${-L / 2}px;rotate:${a}rad`; document.body.append(e);
+    e.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(.8)', offset: .55 }, { transform: 'scaleY(0)' }], { duration: 520 * k, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' }).finished.catch(() => {}).finally(() => e.remove()); return;
+  }
   const W = innerWidth, H = innerHeight, y0 = H / 2 - Math.tan(a) * W / 2, y1 = H / 2 + Math.tan(a) * W / 2, c = Math.cos(a), s = Math.sin(a);
   for (const [poly, f] of [[`0 0,${W}px 0,${W}px ${y1}px,0 ${y0}px`, -1], [`0 ${y0}px,${W}px ${y1}px,${W}px ${H}px,0 ${H}px`, 1]]) {
     const h = table.cloneNode(true); h.getAnimations?.().forEach(x => x.cancel()); h.classList.add('half-cut'); h.setAttribute('aria-hidden', 'true'); h.inert = true; h.style.clipPath = `polygon(${poly})`; document.body.append(h);
@@ -82,9 +87,17 @@ export async function fall({ low, from, tone = '#ff5a3c' }) {
 const fallen = [];
 function crumble(low) {
   const floor = document.getElementById('floor'), stage = document.getElementById('stage'); if (!floor || !stage) return; const y0 = low ? 50 : 0, NX = 6, NY = 4, box = stage.getBoundingClientRect(), cut = box.top + box.height * .5;
-  if (floor.offsetParent !== null) { floor.style.clipPath = low ? 'inset(0 0 50% 0)' : 'inset(50% 0 0 0)'; const p = Array.from({ length: NY + 1 }, (_, j) => Array.from({ length: NX + 1 }, (_, i) => [(i + (i && i < NX ? Math.random() * .5 - .25 : 0)) / NX * 100, y0 + (j + (j && j < NY ? Math.random() * .5 - .25 : 0)) / NY * 50]));
-    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const q = [p[j][i], p[j][i + 1], p[j + 1][i + 1], p[j + 1][i]], s = floor.cloneNode(false); s.removeAttribute('id'); s.className = 'rubble'; s.style.clipPath = `polygon(${q.map(v => v.map(n => n + '%').join(' ')).join(',')})`; const cx = (q[0][0] + q[2][0]) / 2, cy = (q[0][1] + q[2][1]) / 2; s.style.transformOrigin = `${cx}% ${cy}%`; floor.after(s); const wait = Math.hypot(cx - 50, (cy - 50) * .8) * 7 + Math.random() * 120;
-      fallen.push(s); s.animate([{ transform: 'none', filter: 'brightness(1)' }, { transform: `translateY(6px) rotate(${Math.random() * 4 - 2}deg)`, filter: 'brightness(1.3)', offset: .2 }, { transform: `translateY(${220 + Math.random() * 180}px) rotate3d(${Math.random()},${Math.random()},.4,${Math.random() * 160 - 80}deg) scale(.55)`, filter: 'brightness(.25)', opacity: 0 }], { duration: 850, delay: wait, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' }); } }
+  if (floor.offsetParent !== null) {   // 조각은 캔버스 한 장에 그림. 조각마다 층을 만들면 휴대폰 메모리가 모자람
+    const url = /url\("?([^")]+)/.exec(getComputedStyle(floor).backgroundImage)?.[1], W = floor.offsetWidth, H = floor.offsetHeight, q = Math.min(1.5, devicePixelRatio || 1, 1400 / Math.max(W, H)), cv = document.createElement('canvas'), g = cv.getContext('2d'), img = new Image();
+    cv.width = W * q; cv.height = H * q; cv.className = 'rubble'; cv.style.cssText = floor.style.cssText; cv.style.backgroundImage = 'none'; fallen.push(cv);
+    const p = Array.from({ length: NY + 1 }, (_, j) => Array.from({ length: NX + 1 }, (_, i) => [(i + (i && i < NX ? Math.random() * .5 - .25 : 0)) / NX * W, (y0 + (j + (j && j < NY ? Math.random() * .5 - .25 : 0)) / NY * 50) / 100 * H])), bits = [];
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const v = [p[j][i], p[j][i + 1], p[j + 1][i + 1], p[j + 1][i]], cx = (v[0][0] + v[2][0]) / 2, cy = (v[0][1] + v[2][1]) / 2; bits.push({ v, cx, cy, wait: Math.hypot(cx / W * 100 - 50, (cy / H * 100 - 50) * .8) * 7 + Math.random() * 120, spin: Math.random() * 2 - 1, far: .35 + Math.random() * .3, thin: Math.random() * .7 }); }
+    img.onload = () => {
+      if (!fallen.includes(cv)) return; floor.style.clipPath = low ? 'inset(0 0 50% 0)' : 'inset(50% 0 0 0)'; floor.after(cv); const t0 = performance.now();
+      const step = now => { if (!cv.isConnected) return; g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, W, H); let busy = false;
+        for (const b of bits) { const k = Math.min(1, Math.max(0, (now - t0 - b.wait) / 850)); if (k < 1) busy = true; else continue; const e = Math.max(0, k - .18) / .82, f = e * e; g.save(); g.translate(b.cx, b.cy + Math.min(k * 5, 1) * 5 + f * H * b.far); g.rotate(b.spin * (.05 * Math.min(1, k * 5) + f * 1.4)); g.scale(1 - f * .4, (1 - f * .4) * (1 - f * b.thin)); g.translate(-b.cx, -b.cy); g.globalAlpha = 1 - f; g.beginPath(); b.v.forEach(([x, y], n) => g[n ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.save(); g.clip(); g.drawImage(img, 0, 0, W, H); g.fillStyle = `rgba(5,3,4,${f * .75})`; g.fillRect(0, 0, W, H); g.restore(); g.strokeStyle = `rgba(255,226,170,${.55 * (1 - e)})`; g.lineWidth = 1.2; g.stroke(); g.restore(); }
+        if (busy) requestAnimationFrame(step); else g.clearRect(0, 0, W, H); }; requestAnimationFrame(step);
+    }; if (url) img.src = url; }
   for (const s of stage.querySelectorAll('.slot')) { const r = s.getBoundingClientRect(); if ((r.top + r.height / 2 > cut) !== low) continue; s.animate([{ transform: 'none' }, { transform: `translateY(${180 + Math.random() * 140}px) rotate(${Math.random() * 80 - 40}deg) scale(.6)`, opacity: 0 }], { duration: 760, delay: Math.random() * 380, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' }); }
   vfx.dust(box.left + box.width / 2, low ? box.top + box.height * .75 : box.top + box.height * .25, box.width * .4); vfx.shake(12, 900);
 }

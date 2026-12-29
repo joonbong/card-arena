@@ -44,18 +44,65 @@ addEventListener('pointermove', e => { if (from && Math.hypot(e.clientX - from[0
 for (const n of ['pointerup', 'pointercancel', 'scroll']) addEventListener(n, () => clearTimeout(hold), true);
 addEventListener('click', e => { if (held) { held = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 if (matchMedia('(pointer:coarse)').matches) addEventListener('contextmenu', e => { if (!ours && !e.target.closest('input,textarea')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+// ---------- 뼈대: 위 막대와 아래 메뉴 ----------
+const small = matchMedia('(max-width:800px) and (orientation:portrait),(max-height:500px) and (orientation:landscape)'), HOME = '/card-arena/';
+const act = (label, fn, cls = '') => { const b = el('button', cls, label); b.type = 'button'; b.onclick = fn; return b; };
+const ICON = { duel: '<path d="M12 2.5 20.5 7v10L12 21.500 3.500 17V7z"/><path d="m8.500 15.500 7-7M8.500 8.500l7 7"/>', deck: '<path d="M8 4.500h9.500v14H8z"/><path d="M8 7.500 5 8.300l3 11.200 5.500-1"/>', mission: '<path d="M12 2.800 21.200 12 12 21.200 2.800 12z"/><path d="m8.500 12 2.500 2.500 4.500-5"/>', shop: '<path d="M5 8.500h14l1 12H4z"/><path d="M8.500 11V7a3.500 3.500 0 0 1 7 0v4"/>', more: '<path d="M4 7h16M4 12h16M4 17h16"/>' };
+const icon = k => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`; return t.content.firstChild; };
+// 목록 창. items: [이름, 설명, 하는 일, 모양, 못 누름]
+function listBox(title, items) {
+  const box = el('dialog', 'tell sheetlist'), list = el('div', 'more'), row = el('div', 'line'), x = act('닫기', () => box.close(), 'btn');
+  for (const [name, note, fn, cls = '', off = false] of items) { const b = act('', () => { box.close(); fn(); }, cls); b.append(el('b', '', name)); if (note) b.append(el('small', '', note)); b.disabled = off; list.append(b); }
+  row.append(x); box.append(el('h2', '', title), list, row); box.onclose = () => box.remove(); box.onclick = e => { if (e.target === box) box.close(); }; document.body.append(box); box.showModal(); x.focus({ preventScroll: true });
+}
+const hit = s => document.querySelector(s)?.click(), dotted = () => !!document.querySelector('[data-limits].dot');
+if (page !== 'duel' && page !== 'edit') {
+  const top = el('header'), name = el('strong'); top.id = 'topbar'; if (page !== 'quest') { name.setAttribute('role', 'heading'); name.setAttribute('aria-level', 1); } top.append(name); document.body.prepend(top);
+  const dock = el('nav'); dock.id = 'dock'; dock.setAttribute('aria-label', '주 메뉴');
+  const tab = (k, label, href) => { const a = el('a'); a.href = href; a.dataset.tab = k; a.append(icon(k), label); dock.append(a); return a; };
+  tab('duel', '듀얼', HOME); tab('deck', '덱', HOME + 'decks.html'); tab('mission', '미션', HOME + 'goals.html#mission'); tab('shop', '상점', HOME + 'goals.html#shop');
+  const away = where => page === 'home' ? hit('#' + where) : location.href = HOME + '#' + where;
+  const more = act('', () => listBox('더보기', [
+    ['금제', '지금 시행 중인 금지, 제한 카드와 바뀔 카드', () => hit('[data-limits]'), dotted() ? 'new' : ''],
+    ['소리', '음악, 효과음, 배경음 크기', () => hit('[data-sound]')],
+    ['백업과 불러오기', '덱과 다이아를 파일로 저장하거나 되돌리기', () => away('offline')],
+    ['카드 자료', '새로 나온 카드 받기', () => away('update')],
+    ...matchMedia('(display-mode:standalone)').matches || navigator.standalone ? [] : [['앱처럼 쓰기', '주소창 없이 화면을 꽉 채워서 듀얼하기', () => window_('앱처럼 쓰기', el('p', '', '아이폰: 사파리 아래의 공유 단추를 누르고 "홈 화면에 추가"를 고르세요.'), el('p', '', '안드로이드: 크롬 메뉴에서 "홈 화면에 추가"를 고르세요.'), el('p', '', '홈 화면에 생긴 아이콘으로 열면 주소창이 사라져 듀얼판이 더 커집니다.')).box]]
+  ])); more.append(icon('more'), '더보기'); dock.append(more); document.body.append(dock);
+  const mark = () => { const k = page === 'home' ? 'duel' : page === 'library' ? 'deck' : location.hash === '#shop' ? 'shop' : 'mission'; for (const a of dock.querySelectorAll('a')) a.dataset.tab === k ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); name.textContent = { duel: '카드 아레나', deck: '덱', mission: '미션', shop: '상점' }[k]; document.body.classList.toggle('shop', k === 'shop'); };
+  mark(); addEventListener('hashchange', mark); new MutationObserver(() => more.classList.toggle('new', dotted())).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }); more.classList.toggle('new', dotted());
+  const nav = document.querySelector('nav.go'), purse = $('purse'), seat = () => { if (purse) (small.matches ? top : nav).append(purse); }; seat(); small.addEventListener('change', seat);
+  if (page === 'home' && ['#offline', '#update'].includes(location.hash)) { const k = location.hash; history.replaceState(null, '', location.pathname); hit(k); }
+  if (page === 'quest') { const t = el('nav'); t.id = 'shoptabs'; t.setAttribute('aria-label', '상품 종류'); for (const [k, n] of [['sleeve', '슬리브'], ['field', '필드'], ['mate', '메이트']]) t.append(act(n, () => document.querySelector('.of-' + k)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }))); document.querySelector('main').prepend(t); }
+  if (page === 'library') { const a = el('a', 'act', '새 덱'); a.href = HOME + 'edit.html'; top.append(act('불러오기', () => hit('#import'), 'act'), a); }
+}
 // 덱 보관함: 덱을 누르면 그 덱의 화면이 열리고, 뒤로 가기로 닫힘
-const small = matchMedia('(max-width:800px) and (orientation:portrait),(max-height:500px) and (orientation:landscape)');
 if (page === 'library') {
-  const shut = el('button', 'btn', '목록으로'); shut.id = 'shut'; shut.onclick = () => history.state?.deck ? history.back() : document.body.classList.remove('open'); document.body.append(shut);
+  const shut = act('덱 목록', () => history.state?.deck ? history.back() : document.body.classList.remove('open')); shut.id = 'shut'; document.body.append(shut);
   $('list').addEventListener('click', e => { if (small.matches && e.target.closest('.plate')) { $('detail').scrollTop = 0; document.body.classList.add('open'); if (!history.state?.deck) history.pushState({ deck: 1 }, ''); } });
   addEventListener('popstate', () => document.body.classList.remove('open')); if (history.state?.deck) history.replaceState(null, '');
 }
 if (page === 'edit') {
-  const bar = el('div'), tabs = [['덱', false], ['카드 찾기', true]].map(([t, find]) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('role', 'tab'); b.onclick = () => { if (document.body.classList.contains('find') === find) return; at[+!find] = scrollY; document.body.classList.toggle('find', find); mark(); scrollTo(0, at[+find]); }; return b; }), at = [0, 0]; bar.id = 'flip'; bar.setAttribute('role', 'tablist'); bar.append(...tabs); document.body.append(bar);
-  const mark = () => { const n = $('main').childElementCount, x = $('extra').childElementCount; tabs[0].textContent = `덱 ${n}${x ? ` + ${x}` : ''}`; tabs.forEach((b, i) => b.setAttribute('aria-selected', document.body.classList.contains('find') === !!i)); };
+  const back = el('a'); back.id = 'back'; back.href = HOME + 'decks.html?tab=mine'; back.setAttribute('aria-label', '덱 목록으로'); document.body.append(back);
+  const bar = el('div'), at = [0, 0], tabs = [['덱', false], ['카드 찾기', true]].map(([t, find]) => { const b = act(t, () => { if (document.body.classList.contains('find') === find) return; at[+!find] = scrollY; document.body.classList.toggle('find', find); mark(); scrollTo(0, at[+find]); }); b.setAttribute('role', 'tab'); return b; }); bar.id = 'flip'; bar.setAttribute('role', 'tablist'); bar.append(...tabs); document.body.append(bar);
+  const mark = () => { const n = $('main').childElementCount, x = $('extra').childElementCount; tabs[0].textContent = `덱 ${n}장${x ? ` + ${x}` : ''}`; tabs.forEach((b, i) => b.setAttribute('aria-selected', document.body.classList.contains('find') === !!i)); };
   new MutationObserver(mark).observe($('main'), { childList: true }); new MutationObserver(mark).observe($('extra'), { childList: true }); if (!$('main').childElementCount) document.body.classList.add('find'); mark();
+  // 조건은 단추 하나로 접어 두고, 몇 개를 걸었는지 보여 줌
+  const filter = act('조건', () => { const on = document.body.classList.toggle('filters'); filter.setAttribute('aria-expanded', on); }, 'btn'), count = () => { const n = ['attr', 'kind', 'race', 'level', 'scope'].filter(k => $(k).value).length; filter.replaceChildren('조건', ...n ? [el('b', '', String(n))] : []); }; filter.id = 'filter'; filter.setAttribute('aria-expanded', false); $('q').before(filter); $('search').addEventListener('input', count); $('chips').addEventListener('click', () => setTimeout(count));
   let away; new MutationObserver(() => { clearTimeout(away); if ($('msg').textContent) away = setTimeout(() => $('msg').textContent = '', 4500); }).observe($('msg'), { childList: true, characterData: true, subtree: true });
+}
+if (page === 'duel') {
+  const minor = t => [...document.querySelectorAll('#flow .minor')].find(b => b.textContent === t);
+  const m = act('', () => listBox('듀얼 메뉴', [
+    ['듀얼 기록', '지금까지 일어난 일 보기', () => { if ($('log').hidden) hit('#logopen'); }],
+    ['상대 덱 보기', '상대 덱에 든 카드 목록', () => minor('상대 덱 보기')?.click(), '', !minor('상대 덱 보기')],
+    ['설정', '소리, 속도, 연출, 필드', () => hit('#setopen')],
+    ['나가기', '듀얼은 저장됩니다. 홈에서 이어서 할 수 있습니다', () => location.href = HOME],
+    ['항복', minor('항복') ? '이 듀얼을 패배로 끝냅니다' : '내가 고를 차례에 할 수 있습니다', () => minor('항복')?.click(), 'bad', !minor('항복')]
+  ]), 'cut8'); m.id = 'duelmenu'; m.setAttribute('aria-label', '듀얼 메뉴'); m.append(icon('more')); $('tools').before(m);
+  const shut = act('기록 닫기', () => { if (!$('log').hidden) hit('#logopen'); }, 'btn'); shut.id = 'logshut'; document.body.append(shut);
+  addEventListener('pointerdown', e => { if (small.matches && !$('log').hidden && !e.target.closest('#log,#logshut,dialog')) hit('#logopen'); }, true);
+  new MutationObserver(() => { if ($('menu').hidden) document.querySelector('.held')?.classList.remove('held'); }).observe($('menu'), { attributes: true, attributeFilter: ['hidden'] });
 }
 
 // 아래쪽 알림 한 줄

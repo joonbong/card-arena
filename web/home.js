@@ -33,7 +33,9 @@ await document.fonts.load('40px "Song Myung"', now.map(d => d.name).join('')); d
 for (const [name, start] of [['first', ''], ['level', '2']]) try { const v = localStorage.getItem(name) ?? start; for (const r of document.querySelectorAll(`[name=${name}]`)) { r.checked = r.value === v; r.onchange = () => localStorage.setItem(name, r.value); } } catch {}
 $('start').onclick = () => {
   const bad = now.find(d => d.problems.length); if (bad) return tell('이 덱으로는 듀얼할 수 없습니다', [`${bad.name}`, ...bad.problems.slice(0, 6), bad.problems.length > 6 ? `그 밖에 ${bad.problems.length - 6}건` : ''], bad.src === 'mine' ? ['덱 고치기', () => location.href = '/card-arena/edit.html?deck=' + encodeURIComponent(bad.key)] : null);
-  match(now.map(d => d.key)); location.href = '/card-arena/duel.html'; };
+  match(now.map(d => d.key)); try { sessionStorage.setItem('go', 1); } catch {} location.href = '/card-arena/duel.html'; };
+// 끝나지 않은 듀얼이 있으면 이어서 할 수 있게
+try { const r = JSON.parse(localStorage.getItem('unfinished')); if (r?.v === 1 && Date.now() - r.at < 3 * 864e5 && r.tape.length) { const b = $('resume'); b.hidden = false; b.replaceChildren(el('b', '', '하던 듀얼 이어서 하기'), el('small', '', `${r.names[0]} 대 ${r.names[1]}, ${r.turn}턴`)); b.onclick = () => { try { sessionStorage.removeItem('go'); } catch {} location.href = '/card-arena/duel.html'; }; } } catch {}
 mine(true).then(s => $('purse').replaceChildren(gem(s.gems))).catch(() => {});
 document.documentElement.dataset.ready = 1;
 watchLimits(async () => { decks = (await library()).decks; for (const i of [0, 1]) now[i] = find(now[i].key) ?? now[i]; draw(); });

@@ -111,13 +111,14 @@ function wire(b, k, acts, cand) {
 const brief = t => { const s = t.replace(/\s+/g, ' '); return s.length > 62 ? s.slice(0, 60) + '…' : s; };
 function openMenu(anchor, list) {
   const box = $('menu'), t = $('table').getBoundingClientRect(), r = anchor.getBoundingClientRect();
-  const items = [...list, ...card(list[0].code).id ? [{ label: '크게 보기', view: list[0].code }] : []];
-  box.replaceChildren(...items.map(a => { const b = el('button', '', a.label); b.setAttribute('role', 'menuitem'); b.onmouseenter = b.onfocus = () => { if (a.code && a.fx >= 0) show(a.code, a.fx); }; if (a.fx >= 0) { const p = segments(card(a.code)).parts; if (p.length > 1 || p[0].text.length < 90) b.append(el('small', '', brief(p[a.fx].text))); } b.onclick = e => { e.stopPropagation(); if (!a.view) return reply(a.answer); box.hidden = true; zoom(card(a.view)); }; return b; }));
+  const c = card(list[0].code), items = [...list, ...c.id ? [{ label: '크게 보기', view: c.id }] : []], about = el('div', 'about'), text = el('div', 'text'); document.querySelector('.held')?.classList.remove('held'); anchor.classList.add('held');
+  if (c.id) { const pic = el('div', 'pic'), head = el('div'); pic.append(frame(c)); head.append(el('h3', '', c.name), el('p', '', statLine(c).replace(/\n/g, ' '))); writeText(text, c, list.length === 1 ? list[0].fx : -1); about.append(pic, head, text); }
+  box.replaceChildren(...c.id ? [about] : [], ...items.map(a => { const b = el('button', '', a.label); b.setAttribute('role', 'menuitem'); b.onmouseenter = b.onfocus = () => { if (a.code && a.fx >= 0) show(a.code, a.fx); }; if (a.fx >= 0) { const p = segments(card(a.code)).parts; if (p.length > 1 || p[0].text.length < 90) b.append(el('small', '', brief(p[a.fx].text))); } b.onclick = e => { e.stopPropagation(); if (!a.view) return reply(a.answer); box.hidden = true; zoom(card(a.view)); }; return b; }));
   box.hidden = false;
   box.style.left = Math.max(4, Math.min(r.left - t.left, t.width - box.offsetWidth - 6)) + 'px';
   const above = r.top - t.top - box.offsetHeight - 6;
   box.style.top = (above > 0 ? above : Math.min(r.bottom - t.top + 6, t.height - box.offsetHeight - 6)) + 'px';
-  box.firstChild.focus({ preventScroll: true });
+  box.querySelector('button').focus({ preventScroll: true });
 }
 document.addEventListener('click', e => {
   if (!$('menu').hidden && !e.target.closest('#menu, .can')) $('menu').hidden = true;
@@ -612,9 +613,18 @@ async function knockout(p) {
 }
 function hurt(p, amount) { if (quick()) return; const e = $(isMe(p) ? 'life0' : 'life1'); e.animate([{ transform: 'translateX(12px)', filter: 'brightness(2.4)' }, { transform: 'translateX(-9px)' }, { transform: 'translateX(5px)' }, { transform: 'none', filter: 'none' }], { duration: 340 }); const [x, y] = middle(e); const w = Math.min(260, 110 + amount * .05); vfx.film('burst', x, y, w * 1.7, '#ff5a3c', { life: .7, rot: amount }); vfx.flare(x, y, w * 1.4, '#ff8a5c', { life: .35 }); vfx.sparks(x, y, 40, '#ff5a3c', { speed: 620 }); if (isMe(p)) vfx.flashScreen('#c01808', 420, Math.min(.5, .15 + amount / 6000)); }
 // ---------- 시작과 끝 ----------
-function setup(text, title) {
-  $('setup').hidden = false; $('setup').classList.remove('wait', 'won'); $('setupmsg').textContent = text; if (title) $('result').textContent = title;
+function setup(text, title, again = '다시 듀얼') {
+  $('setup').hidden = false; $('setup').classList.remove('wait', 'won'); $('setupmsg').textContent = text; if (title) $('result').textContent = title; $('go').textContent = again; hush(900);
 }
+// 장면을 넘기려고 두드리던 손가락이 새로 뜬 단추를 누르지 않게 잠깐 잠금. 잠긴 동안 또 두드리면 그만큼 더 잠금
+let locked = 0, unlock = 0; function hush(ms) { locked = performance.now() + ms; $('setup').classList.add('locked'); clearTimeout(unlock); unlock = setTimeout(() => $('setup').classList.remove('locked'), ms); }
+$('setup').addEventListener('pointerdown', () => { if (performance.now() < locked) hush(650); }, true);
+$('setup').addEventListener('click', e => { if (performance.now() < locked) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+// ---------- 하던 듀얼 이어 하기 ----------
+// 고른 답을 차례로 적어 두었다가, 화면이 다시 열리면 같은 답을 넣어 그 자리까지 되돌림
+const TAPE = 'unfinished', big = (k, v) => typeof v === 'bigint' ? { $n: String(v) } : v, unbig = (k, v) => v?.$n ? BigInt(v.$n) : v; let record = null;
+const jot = () => { try { record ? localStorage.setItem(TAPE, JSON.stringify(record, big)) : localStorage.removeItem(TAPE); } catch {} };
+function unfinished() { try { const r = JSON.parse(localStorage.getItem(TAPE), unbig); return r?.v === 1 && r.seed && Date.now() - r.at < 3 * 864e5 ? r : null; } catch { return null; } }
 function shuffle(a) { const r = new Uint32Array(1); for (let i = a.length - 1; i > 0; i--) { crypto.getRandomValues(r); const j = r[0] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 // ---------- 메이트 ----------
 const pals = [null, null];
@@ -637,7 +647,7 @@ async function gains(result) {
     const save = await purse(true), news = settle(save, result); await keep(save); if (!news.length) return;
     for (const n of news.slice(0, 6)) { const r = el('li'); r.append(el('small', '', n.kind), el('b', '', n.name + (n.title ? ` (칭호 "${n.title}")` : '')), gem(n.gems)); box.append(r); }
     if (news.length > 6) box.append(el('li', 'more', `그 밖에 ${news.length - 6}개`));
-    const sum = el('li', 'sum'); sum.append(el('b', '', '가진 다이아'), gem(save.gems)); box.append(sum); setTimeout(() => sound('reward'), 500);
+    const sum = el('li', 'sum'); sum.append(el('b', '', '가진 다이아'), gem(save.gems)); box.append(sum); return true;
   } catch (e) { box.append(el('li', 'more', '미션 기록을 저장하지 못했습니다: ' + e.message)); }
 }
 // 코인 토스: 이긴 쪽이 선공과 후공을 고름. 0이면 내가 선공
@@ -659,39 +669,44 @@ async function deck(i) {
   const cardsIn = await getDeck(d.key);
   return { main: shuffle(cardsIn.main.map(c => c.id)), extra: cardsIn.extra.map(c => c.id) };
 }
-$('form').onsubmit = async e => {
-  e.preventDefault();
+$('form').onsubmit = e => { e.preventDefault(); begin(); };
+async function begin(past = null) {
   try {
-    const mine = await deck(0), foe = await deck(1);
-    $('setup').hidden = false; $('setup').classList.add('wait'); $('result').textContent = '듀얼'; $('setupmsg').textContent = `${chosen[0].name} 대 ${chosen[1].name}`;
+    const [mine, foe] = past?.decks ?? [await deck(0), await deck(1)]; record = null; if (!past) jot(); try { sessionStorage.removeItem('ended'); } catch {}
+    $('setup').hidden = false; $('setup').classList.add('wait'); $('result').textContent = past ? '이어서' : '듀얼'; $('setupmsg').textContent = `${chosen[0].name} 대 ${chosen[1].name}`;
     $('who0').textContent = chosen[0].name; if (bag?.title) $('who0').prepend(el('small', '', bag.title));  $('who1').textContent = chosen[1].name;
     foeDeck = [...foe.main, ...foe.extra].sort((a, b) => (card(a).t & 7) - (card(b).t & 7) || card(a).name.localeCompare(card(b).name));
     let turnPick = ''; try { turnPick = localStorage.getItem('first') ?? ''; } catch {}
     turnPick = want.get('first') ?? turnPick;
     worker?.terminate(); worker = null; state = ask = viewing = null; off = 0; $('sheet').hidden = $('left').hidden = true;
-    me = turnPick === '' ? await toss([mine, foe]) : +turnPick;   // 엔진에서는 0번이 선공
+    me = past ? past.me : turnPick === '' ? await toss([mine, foe]) : +turnPick;   // 엔진에서는 0번이 선공
     worker = new Worker('/card-arena/web/worker.js', { type: 'module' });
     state = ask = viewing = null; picked = []; zonesPicked = []; off = 0; links = []; drawLinks(); held = null; for (const i of [0, 1]) $('life' + i).classList.remove('ko'); live = true; lastStar = [0, 0]; mend(); clearStorm(); const theme = Math.random() < .5 ? 'duel' : 'duel2'; played = new Set(); endReason = 0; $('log').replaceChildren(); $('sheet').hidden = $('left').hidden = true;
-    const w = worker, counter = tally(me, card); let quit = false; giveUp = () => { quit = true; }; $('gains').replaceChildren(); sound('start', { vol: .8 }); music(theme); ambience(FIELDS[field] ? AMBIENT[field] ?? field : '');
+    const levelNow = past ? past.level : $('level').value, w = worker, counter = tally(me, card); let quit = false, caught = !past; giveUp = () => { quit = true; }; $('gains').replaceChildren(); if (!past) sound('start', { vol: .8 }); music(theme); ambience(FIELDS[field] ? AMBIENT[field] ?? field : '');
     w.onerror = () => setup('엔진을 시작하지 못했습니다. 브라우저를 최신으로 올린 뒤 다시 열어 주세요.');
     w.onmessage = async ({ data }) => {
       if (w !== worker) return;
-      if (data.kind === 'frame') { $('setup').hidden = true; counter.see(data); { const [a, b] = [data.state.lp[me], data.state.lp[1 - me]]; if (a <= 2000) music('danger'); else if (b <= 2000) music('chance'); else if (Math.min(a, b) > 2600) music(theme); } await play(data); perilous(); if (w === worker) w.postMessage({ kind: 'ack' }); }
+      if (data.kind === 'seed') { record = { v: 1, seed: data.seed, decks: [mine, foe], me, level: levelNow, keys: chosen.map(d => d.key), names: chosen.map(d => d.name), tape: past?.tape ?? [], at: Date.now(), turn: 0, lp: [8000, 8000], tries: (past?.tries ?? 0) + (past ? 1 : 0) }; jot(); }
+      else if (data.kind === 'taped') { if (record) { record.tape.push(data.answer); record.at = Date.now(); record.turn = state?.turn ?? 0; if (state) record.lp = [state.lp[me], state.lp[1 - me]]; record.tries = 0; jot(); } }
+      else if (data.kind === 'live') { caught = true; state = data.state; $('setup').hidden = true; render(); log('하던 듀얼을 이어서 합니다'); perilous(); }
+      else if (data.kind === 'frame' && data.past) { counter.see(data); state = data.state; for (const m of data.msgs) { if (m.type === 56) off = m.field_mask; if (m.type === 5) endReason = m.reason ?? endReason; } }
+      else if (data.kind === 'frame') { $('setup').hidden = true; counter.see(data); { const [a, b] = [data.state.lp[me], data.state.lp[1 - me]]; if (a <= 2000) music('danger'); else if (b <= 2000) music('chance'); else if (Math.min(a, b) > 2600) music(theme); } await play(data); perilous(); if (w === worker) w.postMessage({ kind: 'ack' }); }
       else if (data.kind === 'ask') { await release(); ask = data; picked = []; zonesPicked = []; render(); sheet(); }
       else if (data.kind === 'think') { clearTimeout(w.wait); w.wait = setTimeout(() => { if (w === worker && live && !ask) { const s = $('flow').querySelector('span'); if (s) s.textContent = '상대가 생각하는 중...'; } }, 350); }
       else if (data.kind === 'thought') clearTimeout(w.wait);
-      else if (data.kind === 'rewind') log('듀얼 엔진에 문제가 생겨 조금 전 메인 페이즈로 되돌렸습니다');
+      else if (data.kind === 'rewind') { if (record) { record.tape.length = Math.min(record.tape.length, data.n); jot(); } } if (data.kind === 'rewind') log('듀얼 엔진에 문제가 생겨 조금 전 메인 페이즈로 되돌렸습니다');
       else if (data.kind === 'log') console.warn(data.text);
       else if (data.kind === 'load') $('setupmsg').textContent = data.all ? `이 덱의 카드 효과 받는 중 ${data.done}/${data.all}` : `${chosen[0].name} 대 ${chosen[1].name}`;
       else if (data.kind === 'end') {
-        await release(); live = false; for (const d of document.querySelectorAll('dialog.zoom[open]')) d.close(); const win = data.winner === me, text = data.winner > 1 ? '무승부입니다' : win ? '승리했습니다!' : '패배했습니다';
-        log(text); links = []; drawLinks(); render(); perilous(true); ambience(''); music('', .8); sound(win ? 'win' : 'lose'); if (data.winner < 2) { cheer(data.winner, 'joy'); cheer(1 - data.winner, 'hurt'); } if (data.winner > 1 || $('cine').value === 'off' || quick() || still.matches) await banner(text, win ? me : 1 - me, 0, 1600); else { const star = card(lastStar[0] || chosen[0].cover?.[0]); await curtain({ win, card: star.id ? frame(star) : null, tone: tone(star), pace: pace() }); } music(win ? 'victory' : 'defeat', 2); await gains(counter.end({ winner: data.winner, level: +levelNow, deck: { key: chosen[0].key, name: chosen[0].name, own: chosen[0].src === 'mine' }, reason: endReason, quit })); setup(`${data.turn}턴, ${WIN_REASON[endReason] ?? '카드의 효과'}`, text.replace('했습니다', '').replace('!', '').replace('입니다', '')); $('setup').classList.toggle('won', win);
-      } else if (data.kind === 'error') { live = false; setup('듀얼이 중단되었습니다: ' + data.text); }
+        record = null; jot(); await release(); live = false; for (const d of document.querySelectorAll('dialog.zoom[open]')) d.close(); const win = data.winner === me, text = data.winner > 1 ? '무승부입니다' : win ? '승리했습니다!' : '패배했습니다';
+        log(text); const title = text.replace('했습니다', '').replace('!', '').replace('입니다', ''), why = `${data.turn}턴, ${WIN_REASON[endReason] ?? '카드의 효과'}`; try { sessionStorage.setItem('ended', JSON.stringify({ title, why, win })); } catch {}
+        const news = await gains(counter.end({ winner: data.winner, level: +levelNow, deck: { key: chosen[0].key, name: chosen[0].name, own: chosen[0].src === 'mine' }, reason: endReason, quit })); links = []; drawLinks(); render(); perilous(true); ambience(''); music('', .8); sound(win ? 'win' : 'lose'); if (data.winner < 2) { cheer(data.winner, 'joy'); cheer(1 - data.winner, 'hurt'); } if (!caught) {} else if (data.winner > 1 || $('cine').value === 'off' || quick() || still.matches) await banner(text, win ? me : 1 - me, 0, 1600); else { const star = card(lastStar[0] || chosen[0].cover?.[0]); await curtain({ win, card: star.id ? frame(star) : null, tone: tone(star), pace: pace() }); } music(win ? 'victory' : 'defeat', 2); if (news) setTimeout(() => sound('reward'), 400); setup(why, title); $('setup').classList.toggle('won', win);
+      } else if (data.kind === 'error') { live = false; record = null; jot(); setup(data.text, '중단됨'); }
     };
     w.postMessage({ kind: 'mode', mode: $('mode').value });
-    const levelNow = $('level').value; w.postMessage({ kind: 'start', level: +levelNow, me, decks: me === 0 ? [mine, foe] : [foe, mine] });
-  } catch (err) { setup(err.message, '잠깐만요'); }
-};
+    w.postMessage({ kind: 'start', seed: past?.seed, tape: past?.tape, level: +levelNow, me, decks: me === 0 ? [mine, foe] : [foe, mine] });
+  } catch (err) { setup(err.message, '시작할 수 없습니다'); }
+}
 $('style').append(styleSelect());
 // ---------- 필드 배경 ----------
 function dim() { $('bg').style.setProperty('--dim-bg', $('bgdim').value / 100); }
@@ -749,12 +764,15 @@ $('mode').onchange = () => setMode($('mode').value); $('chainmode').onclick = ()
 $('setopen').onclick = () => $('settings').showModal(); $('setclose').onclick = () => $('settings').close();
 
 $('settings').onclick = e => { if (e.target === $('settings')) $('settings').close(); };
-const want = new URLSearchParams(location.search), last = match();
+// 홈에서 '듀얼'을 눌렀을 때만 새 판. 화면이 저절로 다시 열렸으면 하던 듀얼이나 방금 끝난 결과를 보여 줌
+const want = new URLSearchParams(location.search), stored = k => { try { const v = sessionStorage.getItem(k); return v; } catch { return null; } }, pressed = !!stored('go') || want.has('me'), rest = pressed ? null : unfinished(), last = rest?.keys ?? match(); try { sessionStorage.removeItem('go'); } catch {}
 $('setup').classList.add('wait'); cards = await cardMap();
 const decks = (await library()).decks;
-[want.get('me') ?? last[0] ?? 'preset:푸른 눈', want.get('foe') ?? last[1] ?? 'preset:블랙 매지션'].forEach((k, i) => chosen[i] = decks.find(d => d.key === k) ?? null);
+[want.get('me') ?? last[0] ?? 'preset:푸른 눈', want.get('foe') ?? last[1] ?? 'preset:블랙 매지션'].forEach((k, i) => chosen[i] = decks.find(d => d.key === k) ?? (rest ? { key: k, name: rest.names[i], attr: 32, cover: [], problems: [], src: '' } : null));
 hue = chosen.map(d => d?.attr || 32); const picksOf = await sleeves(); backs = chosen.map((d, i) => sleeveUrl(picksOf.picks[d?.key], hue[i], i === 1 && !picksOf.picks[d?.key] && hue[0] === hue[1]));
 document.body.dataset.attr = hue[0]; paint($('life0'), 0); paint($('life1'), 1);
 for (const [i, n] of [[0, '--log-me'], [1, '--log-foe']]) { document.body.style.setProperty(n, i && hue[0] === hue[1] ? '#e8ded0' : getComputedStyle($('life' + i)).getPropertyValue('--tint')); $('life' + i).style.setProperty('--sleeve', backs[i]); const url = artOf(card(chosen[i]?.cover?.[0])); lift(url).then(ok => ok && $('life' + i).style.setProperty('--face', `url("${url}")`)); }
 callMates(); await loadFields(); document.documentElement.dataset.ready = 1; warm([...chosen.flatMap(d => [KIND[d?.attr]]), 'glass', 'sweep', 'link', 'synchro', 'xyz', 'fusion', ...STORMS, ...Object.values(KIND), 'ritual']); vfx.prepare([...new Set([...hue.map(h => GLOW[h]), '#3fe0c0', '#ff5fb8', '#ff5a3c', '#f3e6cf', '#cbb89a', '#ffffff', '#ffd27a'].filter(Boolean))]);
-$('form').requestSubmit();
+{ const ended = !pressed && !rest && JSON.parse(stored('ended') ?? 'null');
+  if (rest && rest.tries < 2) begin(rest); else if (rest) { setup(`${rest.names[0]} 대 ${rest.names[1]}${rest.turn ? `, ${rest.turn}턴` : ''}`, '하던 듀얼', '새로 시작'); const b = el('button', 'btn main', '이어서 하기'); b.type = 'button'; $('go').classList.remove('main'); b.onclick = () => { b.remove(); $('go').classList.add('main'); begin(rest); }; $('go').before(b); }
+  else if (ended) { $('gains').replaceChildren(); setup(ended.why, ended.title); $('setup').classList.toggle('won', ended.win); } else begin(); }

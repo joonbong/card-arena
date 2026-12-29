@@ -48,6 +48,7 @@ export function sumOK(msg, picked) {
 }
 
 // { createCore, cards: Map, getScript, decks: [{main, extra}, ...], seed, onFrame(frame), players: [answer(msg, ctx), ...] }
+// tape: 하던 듀얼을 이어 할 때 앞서 고른 답들. 같은 씨앗, 같은 덱, 같은 답이면 엔진은 같은 듀얼을 되풀이함
 export async function runDuel(o) {
   const lib = await o.createCore({ sync: true });
   const lp = [8000, 8000], errors = [];
@@ -69,6 +70,8 @@ export async function runDuel(o) {
   const snapshot = () => ({ lp: [...lp], turn: ctx.turn, active: ctx.active, phase: ctx.phase, chain: ctx.chain.map(c => ({ ...c })), ...view(false) });
   lib.startDuel(h);
   const mem = memory(lib), saves = [];           // 엔진 안에서 오류가 나면 되돌아갈 자리 (최근 두 번의 메인 페이즈 선택)
+  const tape = o.tape ?? []; let step = 0, live = !tape.length;
+  const give = async retry => { if (step < tape.length) return tape[step++]; if (!live) { live = true; await o.onLive?.(ctx.state); } const a = await o.players[ask.player](ask, ctx, retry); step++; if (a !== 'surrender') o.onAnswer?.(a); return a; };
   let ask = null, retries = 0, winner = null, broken = 0;
   try {
     for (;;) {
@@ -80,24 +83,24 @@ export async function runDuel(o) {
         // 엔진 안의 드문 오류: 멀쩡했던 가장 가까운 메인 페이즈로 돌아가 그 선택부터 다시
         let back = null; while (!back && saves.length && broken < 6) { back = saves.shift(); broken++; mem.restore(back.mem); Object.assign(ctx, back.ctx, { chain: [] }); lp.splice(0, 2, ...back.lp); try { ctx.state = snapshot(); } catch { back = null; } }
         if (!back) throw e;
-        errors.push('엔진 오류로 되돌림: ' + e.message); ask = back.ask; retries = 0; o.onRewind?.(); await o.onFrame?.({ msgs: [], state: ctx.state });
-        ctx.engine = { lib, h, mem }; const again = await o.players[ask.player](ask, ctx, 0);
+        errors.push('엔진 오류로 되돌림: ' + e.message); ask = back.ask; retries = 0; step = back.step; o.onRewind?.(step); await o.onFrame?.({ msgs: [], state: ctx.state });
+        ctx.engine = { lib, h, mem }; const again = await give(0);
         if (again === 'surrender') { winner = 1 - ask.player; break; }
         lib.duelSetResponse(h, again); ctx.hint = null; continue;
       }
       if (r.ask) { ask = r.ask; retries = 0; }
       if (r.retry) retries++;
       if (r.winner !== null) winner = r.winner;
-      if (shown) await o.onFrame?.({ msgs: shown, state: ctx.state });
+      if (shown) await o.onFrame?.({ msgs: shown, state: ctx.state, past: step < tape.length || !live });
       if (winner !== null || status === 0) break;
       if (status !== 1) continue;
       if (retries > 60) throw new Error('엔진이 선택을 받아들이지 않습니다: ' + ask?.type);
-      if (ask.type === MSG.IDLE && !r.retry && o.rewind !== false) {
+      if (ask.type === MSG.IDLE && !r.retry && o.rewind !== false && step >= tape.length) {
         const spare = saves.length > 1 ? saves.pop().mem : null;
-        saves.unshift({ mem: mem.save(spare), ctx: { turn: ctx.turn, active: ctx.active, phase: ctx.phase, hint: ctx.hint }, lp: [...lp], ask });
+        saves.unshift({ mem: mem.save(spare), ctx: { turn: ctx.turn, active: ctx.active, phase: ctx.phase, hint: ctx.hint }, lp: [...lp], ask, step });
       }
       ctx.engine = { lib, h, mem };
-      const answer = await o.players[ask.player](ask, ctx, r.retry ? retries : 0);
+      const answer = await give(r.retry ? retries : 0);
       if (answer === 'surrender') { winner = 1 - ask.player; break; }
       lib.duelSetResponse(h, answer);
       if (ask.type !== MSG.UNSELECT) ctx.hint = null;

@@ -43,11 +43,12 @@ self.onmessage = async ({ data }) => {
       if (level < 2 || m.type === MSG.CHAIN && !m.selects.length) return ai(m, c, r);
       postMessage({ kind: 'think' }); const a = ai(m, c, r); postMessage({ kind: 'thought' }); return a;
     };
-    const seed = [...crypto.getRandomValues(new BigUint64Array(4))].map(x => x | 1n);
+    const seed = data.seed ? data.seed.map(BigInt) : [...crypto.getRandomValues(new BigUint64Array(4))].map(x => x | 1n); postMessage({ kind: 'seed', seed: seed.map(String) });
     const result = await runDuel({
       createCore, cards, getScript, decks: data.decks, seed, players,
-      onFrame: f => new Promise(r => { ack = r; watch.see(f.msgs); postMessage({ kind: 'frame', ...f }); }),
-      onRewind: () => postMessage({ kind: 'rewind' }),
+      tape: data.tape, onAnswer: answer => postMessage({ kind: 'taped', answer }), onLive: state => postMessage({ kind: 'live', state }),
+      onFrame: f => { watch.see(f.msgs); if (f.past) { postMessage({ kind: 'frame', ...f }); return; } return new Promise(r => { ack = r; postMessage({ kind: 'frame', ...f }); }); },
+      onRewind: n => postMessage({ kind: 'rewind', n }),
       onError: text => postMessage({ kind: 'log', text }),
     });
     postMessage({ kind: 'end', ...result });
